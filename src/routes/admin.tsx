@@ -17,8 +17,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Shield, AlertCircle, UserCog, UserPlus, Trash2, Database, Download, Upload,
-  ChevronDown, LayoutGrid, Table as TableIcon, Key, History, ShieldAlert,
-  Upload as UploadIcon, LifeBuoy, ClipboardCheck, FileClock, ScrollText,
+  ChevronDown, ShieldAlert,
+  LifeBuoy, ClipboardCheck, FileClock, ScrollText,
   UsersRound, Activity, ArrowRight,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -31,9 +31,9 @@ export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [
       { name: "robots", content: "noindex, nofollow" },
     { title: "Admin — LockerOps" },
-    { name: "description", content: "Manage LockerOps access, reconciliation, termination history, and private locker change history." },
+    { name: "description", content: "Manage LockerOps access, backups, database health, termination history, and private locker change history." },
     { property: "og:title", content: "Admin — LockerOps" },
-    { property: "og:description", content: "Manage LockerOps access, reconciliation, termination history, and private locker change history." },
+    { property: "og:description", content: "Manage LockerOps access, backups, database health, termination history, and private locker change history." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -52,12 +52,11 @@ const CATEGORIES: { key: CategoryKey; label: string; perms: AppPermission[] }[] 
 
 // ---- Section expand-state persistence ----
 type SectionKey =
-  | "overview" | "people" | "core" | "data" | "lifecycle" | "system";
+  | "overview" | "people" | "system";
 
 const SECTION_STATE_KEY = "lockerops.admin.sections.v1";
 const DEFAULT_EXPANDED: Record<SectionKey, boolean> = {
-  overview: true, people: true, core: false, data: false,
-  lifecycle: false, system: false,
+  overview: true, people: true, system: false,
 };
 
 function useSectionState() {
@@ -86,7 +85,7 @@ function SectionHeader({
   open, onToggle, title, subtitle, icon: Icon, badge,
 }: {
   open: boolean; onToggle: () => void; title: string; subtitle?: string;
-  icon: typeof LayoutGrid; badge?: number;
+  icon: typeof Activity; badge?: number;
 }) {
   return (
     <CollapsibleTrigger asChild>
@@ -114,8 +113,7 @@ function SectionHeader({
 }
 
 type QuickLink = {
-  to: string; label: string; description: string; icon: typeof LayoutGrid;
-  badge?: number; external?: boolean;
+  to: string; label: string; description: string; icon: typeof Activity;
 };
 
 function QuickLinkGrid({ links }: { links: QuickLink[] }) {
@@ -133,11 +131,7 @@ function QuickLinkGrid({ links }: { links: QuickLink[] }) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <div className="font-semibold text-sm">{l.label}</div>
-                {l.badge != null && l.badge > 0 && (
-                  <Badge variant="destructive" className="h-4 min-w-[1rem] px-1 text-[10px]">
-                    {l.badge > 99 ? "99+" : l.badge}
-                  </Badge>
-                )}
+
               </div>
               <div className="text-xs text-muted-foreground line-clamp-2">{l.description}</div>
             </div>
@@ -152,7 +146,7 @@ function QuickLinkGrid({ links }: { links: QuickLink[] }) {
 function StatCard({
   label, value, hint, icon: Icon, to, tone = "default",
 }: {
-  label: string; value: number | string; hint?: string; icon: typeof LayoutGrid;
+  label: string; value: number | string; hint?: string; icon: typeof Activity;
   to?: string; tone?: "default" | "warning" | "danger";
 }) {
   const toneCls = tone === "danger"
@@ -380,7 +374,7 @@ function AdminPage() {
           <UserCog className="h-6 w-6 text-primary" />
           <div>
             <h1 className="font-display text-3xl font-bold">Admin Command Center</h1>
-            <p className="text-muted-foreground text-sm">Overview, access management, and quick links to every operational area.</p>
+            <p className="text-muted-foreground text-sm">Overview, access management, backups, and system history.</p>
           </div>
         </div>
 
@@ -608,45 +602,28 @@ function AdminPage() {
           </Collapsible>
         </Card>
 
-        {/* ==================== CORE OPERATIONS ==================== */}
+        {/* ==================== SYSTEM ==================== */}
         <Card>
-          <Collapsible open={sections.core}>
+          <Collapsible open={sections.system}>
             <SectionHeader
-              open={sections.core} onToggle={() => toggleSection("core")}
-              icon={LayoutGrid} title="Core Operations"
-              subtitle="Day-to-day locker management pages"
+              open={sections.system} onToggle={() => toggleSection("system")}
+              icon={ScrollText} title="System"
+              subtitle="Backup, audit trail and database health"
             />
             <CollapsibleContent>
-              <div className="px-4 pb-4">
+              <div className="px-4 pb-4 space-y-3">
                 <QuickLinkGrid links={[
-                  { to: "/", label: "Map", icon: LayoutGrid, description: "Visual floor plan of every locker and its status." },
-                  { to: "/lockers", label: "Lockers", icon: TableIcon, description: "Tabular view — edit, assign, or delete lockers." },
-                  { to: "/spare-keys", label: "Spare Keys", icon: Key, description: "Track which spare keys are missing, taken, or with employees." },
-                  { to: "/occupancy", label: "Occupancy", icon: History, description: "Current occupants, history, and force-sync helpers." },
+                  { to: "/occupancy", label: "Audit Log", icon: ScrollText, description: "Historical actions are visible on the Occupancy page's history tab." },
                 ]} />
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
-        </Card>
-
-        {/* ==================== DATA & RECONCILIATION ==================== */}
-        <Card>
-          <Collapsible open={sections.data}>
-            <SectionHeader
-              open={sections.data} onToggle={() => toggleSection("data")}
-              icon={ShieldAlert} title="Data & Reconciliation"
-              subtitle="Roster uploads, drift detection, bulk edits"
-              badge={drift ?? 0}
-            />
-            <CollapsibleContent>
-              <div className="px-4 pb-4 space-y-4">
-                <QuickLinkGrid links={[
-                  { to: "/reconcile", label: "Reconcile", icon: ShieldAlert, description: "Compare HR roster against active occupancy and resolve conflicts." },
-                  { to: "/upload", label: "Upload roster", icon: UploadIcon, description: "Import an Excel/CSV of employees to refresh occupancy." },
-                  { to: "/lockers", label: "Bulk status update", icon: TableIcon, description: "On the Lockers page — use the Bulk tab to change many rows at once." },
-                  { to: "/occupancy", label: "Sync occupancy", icon: History, description: "Reconcile the active locker table with the lockers table." },
-                ]} />
-
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertTitle>DB migration check</AlertTitle>
+                  <AlertDescription className="text-xs">
+                    After a deploy, verify recent migrations applied — especially the{" "}
+                    <code className="text-[11px]">locker_occupancy_active_locker_unique</code> constraint,
+                    which prevents duplicate active assignments.
+                  </AlertDescription>
+                </Alert>
                 <div className="border rounded-md p-4">
                   <div className="flex items-center gap-2 mb-3">
                     <Database className="h-4 w-4 text-primary" />
@@ -692,54 +669,6 @@ function AdminPage() {
                     ))}
                   </div>
                 </div>
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
-        </Card>
-
-        {/* ==================== PEOPLE LIFECYCLE ==================== */}
-        <Card>
-          <Collapsible open={sections.lifecycle}>
-            <SectionHeader
-              open={sections.lifecycle} onToggle={() => toggleSection("lifecycle")}
-              icon={LifeBuoy} title="People Lifecycle"
-              subtitle="Terminations, support tickets, identity claims"
-              badge={(pendingSupport ?? 0) + (pendingClaims ?? 0)}
-            />
-            <CollapsibleContent>
-              <div className="px-4 pb-4">
-                <QuickLinkGrid links={[
-                  { to: "/support-requests", label: "Support Requests", icon: LifeBuoy, description: "Handle employee-submitted tickets (transfer, can't find, other).", badge: pendingSupport ?? undefined },
-                  { to: "/support-requests", label: "Locker Identity Claims", icon: ClipboardCheck, description: "Review self-service ownership submissions.", badge: pendingClaims ?? undefined },
-                  { to: "/occupancy", label: "Terminations", icon: FileClock, description: "View terminated employees and undo actions from Occupancy history." },
-                ]} />
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
-        </Card>
-
-        {/* ==================== SYSTEM ==================== */}
-        <Card>
-          <Collapsible open={sections.system}>
-            <SectionHeader
-              open={sections.system} onToggle={() => toggleSection("system")}
-              icon={ScrollText} title="System"
-              subtitle="Audit trail and database health"
-            />
-            <CollapsibleContent>
-              <div className="px-4 pb-4 space-y-3">
-                <QuickLinkGrid links={[
-                  { to: "/occupancy", label: "Audit Log", icon: ScrollText, description: "Historical actions are visible on the Occupancy page's history tab." },
-                ]} />
-                <Alert>
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>DB migration check</AlertTitle>
-                  <AlertDescription className="text-xs">
-                    After a deploy, verify recent migrations applied — especially the{" "}
-                    <code className="text-[11px]">locker_occupancy_active_locker_unique</code> constraint,
-                    which prevents duplicate active assignments.
-                  </AlertDescription>
-                </Alert>
                 <div className="pt-2">
                   <h3 className="text-sm font-semibold mb-2">Termination History (yesterday &amp; today)</h3>
                   <RecentTerminationsPanel />

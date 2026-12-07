@@ -1,3 +1,8 @@
+# Simplify Admin sections
+- [x] Remove Core Operations, Data & Reconciliation, and People Lifecycle shortcuts; preserve Overview counts and all routes.
+- [x] Move unchanged Backup & Restore below System audit/migration check and above histories; discard removed saved section values.
+- [x] Verified signed-in three remaining sections, retained Overview pending counts, correct System panel order, discarded legacy keys, unchanged restore controls, and real Data Backup (7 tables / 26,017 rows); no restore executed. Desktop/666px checks, targeted unused-import lint, browser errors, and preview compilation pass.
+
 # Admin deletion cleanup and locker change history
 - [x] Removed Deletion Audit and its unused component; duplicate cleanup RPC no longer writes audits. Deleted exactly 18 matching entries; 10 unrelated entries and table retained.
 - [x] Added non-blocking field-level trigger, masked ID/prefix-change handling, insertion/deletion rows, indexed admin-only reads and no automatic retention job. Explicitly revoked inherited app writes in follow-up migration; operation sources set in existing RPCs and bulk status wrapper.
