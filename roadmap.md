@@ -1,3 +1,9 @@
+# Admin deletion cleanup and locker change history
+- [x] Removed Deletion Audit and its unused component; duplicate cleanup RPC no longer writes audits. Deleted exactly 18 matching entries; 10 unrelated entries and table retained.
+- [x] Added non-blocking field-level trigger, masked ID/prefix-change handling, insertion/deletion rows, indexed admin-only reads and no automatic retention job. Explicitly revoked inherited app writes in follow-up migration; operation sources set in existing RPCs and bulk status wrapper.
+- [x] Added 50-row filters/exports, last 10 identity changes, shared Locker Detail links and admin-only per-locker history; no Lockers/Occupancy route changes.
+- [x] Verified as Farid: 1001F name/badge/masked ID three rows; bulk Empty→Unknown→Empty rows; blank test details restored and no test Occupancy rows. Twelve JS tests and rollback-only DB masking, prefix, noise, delete, relocation, fail-open, access and 50/5 paging tests passed. Filtered CSV/Excel, locker opening and mobile no-overflow passed; runtime errors absent, build OK. Complete report supplied.
+
 # Approved permanent relocation with preserved Map
 - [x] Captured all nine signed-in Map tabs/counts and cells; category/status and location totals saved in private batch audit.
 - [x] Backfilled map_location for all 11,499 records and masked view; new-locker payload and insert trigger initialize placement. Saved/default layouts untouched.

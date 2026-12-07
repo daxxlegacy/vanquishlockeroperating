@@ -78,6 +78,20 @@
       "when": 1795654030232,
       "tag": "0010_relocation_batch_audit_and_current_location_choices",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796606901627,
+      "tag": "0011_locker_change_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796607150426,
+      "tag": "0012_lock_locker_history_app_writes",
+      "breakpoints": true
     }
   ]
 }

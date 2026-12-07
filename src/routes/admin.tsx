@@ -1,6 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 // Admin command center — dashboard overview + grouped collapsible sections.
-import { DeletionsPanel } from "@/components/operations/DeletionsPanel";
+import { LockerChangeHistory } from "@/components/operations/LockerChangeHistory";
+import { LockerDetail } from "@/components/LockerDetail";
 import { RecentTerminationsPanel } from "@/components/operations/RecentTerminationsPanel";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -30,9 +31,9 @@ export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [
       { name: "robots", content: "noindex, nofollow" },
     { title: "Admin — LockerOps" },
-    { name: "description", content: "Manage LockerOps access, reconciliation, termination history, and deletion audits." },
+    { name: "description", content: "Manage LockerOps access, reconciliation, termination history, and private locker change history." },
     { property: "og:title", content: "Admin — LockerOps" },
-    { property: "og:description", content: "Manage LockerOps access, reconciliation, termination history, and deletion audits." },
+    { property: "og:description", content: "Manage LockerOps access, reconciliation, termination history, and private locker change history." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -190,6 +191,8 @@ function AdminPage() {
   const [showPassword, setShowPassword] = useState(false);
   const createUser = useServerFn(createUserAccount);
   const [sections, toggleSection] = useSectionState();
+  const [historyLockerId, setHistoryLockerId] = useState<string | null>(null);
+  const [historyExpanded, setHistoryExpanded] = useState(false);
 
   // Overview counts
   const [pendingSupport, setPendingSupport] = useState<number | null>(null);
@@ -418,6 +421,7 @@ function AdminPage() {
                   hint="Awaiting role"
                 />
               </div>
+              <div className="px-4 pb-4"><LockerChangeHistory recent onOpenLocker={setHistoryLockerId}/></div>
             </CollapsibleContent>
           </Collapsible>
         </Card>
@@ -740,15 +744,16 @@ function AdminPage() {
                   <h3 className="text-sm font-semibold mb-2">Termination History (yesterday &amp; today)</h3>
                   <RecentTerminationsPanel />
                 </div>
-                <div className="pt-2">
-                  <h3 className="text-sm font-semibold mb-2">Deletion Audit</h3>
-                  <DeletionsPanel />
-                </div>
+                <Collapsible open={historyExpanded} onOpenChange={setHistoryExpanded}>
+                  <CollapsibleTrigger asChild><Button variant="outline" className="w-full justify-between">Locker Change History<ChevronDown className={`h-4 w-4 ${historyExpanded ? 'rotate-180' : ''}`}/></Button></CollapsibleTrigger>
+                  <CollapsibleContent className="pt-3"><LockerChangeHistory onOpenLocker={setHistoryLockerId}/></CollapsibleContent>
+                </Collapsible>
               </div>
             </CollapsibleContent>
           </Collapsible>
         </Card>
       </main>
+      {historyLockerId && <LockerDetail lockerId={historyLockerId} open onClose={() => setHistoryLockerId(null)}/>}
     </div>
   );
 }

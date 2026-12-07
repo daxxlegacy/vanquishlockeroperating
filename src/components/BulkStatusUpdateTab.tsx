@@ -235,16 +235,15 @@ export function BulkStatusUpdateTab() {
       for (let i = 0; i < toApply.length; i += BATCH) {
         const slice = toApply.slice(i, i + BATCH);
         await Promise.all(slice.map(async (r) => {
-          const newStatus = r.new_status!;
+          const newStatus = r.new_status;
+          if (!newStatus) { errors++; return; }
           const { data: updatedRows, error } = await supabase
-            .from("lockers")
-            .update({ status: newStatus, updated_at: new Date().toISOString() })
-            .eq("locker_number", r.locker_number)
-            .select("*");
+            .rpc("bulk_status_locker_change", { _number: r.locker_number, _status: newStatus });
           if (error) { errors++; return; }
           if (!updatedRows || updatedRows.length === 0) { skipped++; return; }
           updated++;
           const updatedLocker = updatedRows[0];
+          if (!updatedLocker) { skipped++; return; }
           // Keep locker_occupancy in sync with the new status. Route through the
           // canonical sync helpers so future drift stays impossible.
           try {

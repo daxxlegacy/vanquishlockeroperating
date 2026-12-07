@@ -21,6 +21,7 @@ import { LOCKER_STATUSES } from "@/lib/locker-status";
 import { KeyBadge, isCombinationLock } from "@/components/KeyBadge";
 import type { Database } from "@/integrations/supabase/types";
 import { NationalIdCell } from "@/components/NationalIdCell";
+import { LockerChangeHistory } from "@/components/operations/LockerChangeHistory";
 
 type Locker = Database["public"]["Tables"]["lockers"]["Row"];
 
@@ -47,6 +48,7 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
   const [transferOpen, setTransferOpen] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
   const isAdmin = role === "admin";
   const editedRef = useRef(false);
@@ -188,6 +190,7 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
           <DialogHeader>
             <DialogTitle className="font-display">Locker {locker.locker_number}</DialogTitle>
           </DialogHeader>
+          {isAdmin && <Button variant="outline" size="sm" className="w-fit" onClick={() => setHistoryOpen(true)}>Change history</Button>}
           {isSpare ? (
             <div className="py-4 space-y-3">
               {isCombinationLock(locker.key_lock) ? (
@@ -336,6 +339,7 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
         </DialogContent>
       </Dialog>
 
+      {isAdmin && historyOpen && <Dialog open onOpenChange={setHistoryOpen}><DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Locker {locker.locker_number} · Change history</DialogTitle></DialogHeader><LockerChangeHistory lockerId={locker.id}/></DialogContent></Dialog>}
       <DeleteLockerDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}

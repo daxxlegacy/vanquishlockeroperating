@@ -29,6 +29,7 @@ export type Database = {
           succeeded: boolean
           termination_id: string | null
         }
+        ComputedFields: never
         Insert: {
           badge_number?: string | null
           created_at?: string
@@ -84,6 +85,7 @@ export type Database = {
           undone_at: string | null
           undone_by: string | null
         }
+        ComputedFields: never
         Insert: {
           candidates_count?: number
           created_at?: string
@@ -135,6 +137,7 @@ export type Database = {
           undone_at: string | null
           undone_by: string | null
         }
+        ComputedFields: never
         Insert: {
           affected_count?: number
           affected_locker_numbers?: string[] | null
@@ -182,6 +185,7 @@ export type Database = {
           resolved_at: string | null
           target_url: string | null
         }
+        ComputedFields: never
         Insert: {
           badge_number: string
           claim_id?: string | null
@@ -216,6 +220,7 @@ export type Database = {
           ip_address: unknown
           question: string
         }
+        ComputedFields: never
         Insert: {
           answer?: string | null
           asked_at?: string
@@ -229,6 +234,49 @@ export type Database = {
           id?: string
           ip_address?: unknown
           question?: string
+        }
+        Relationships: []
+      }
+      locker_change_log: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          changed_by_email: string | null
+          field: string
+          id: string
+          locker_id: string | null
+          locker_number: string
+          new_value: string | null
+          old_value: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_email?: string | null
+          field: string
+          id?: string
+          locker_id?: string | null
+          locker_number: string
+          new_value?: string | null
+          old_value?: string | null
+          source?: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_email?: string | null
+          field?: string
+          id?: string
+          locker_id?: string | null
+          locker_number?: string
+          new_value?: string | null
+          old_value?: string | null
+          source?: string
         }
         Relationships: []
       }
@@ -252,6 +300,7 @@ export type Database = {
           still_using: boolean | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           badge_number: string
@@ -304,6 +353,7 @@ export type Database = {
           new_location: string
           old_location: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           changed_at?: string
@@ -344,8 +394,9 @@ export type Database = {
           locker_count: number
           performed_by: string
           performed_by_email: string
-          verification: Json
+          verification: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -353,7 +404,7 @@ export type Database = {
           locker_count: number
           performed_by: string
           performed_by_email: string
-          verification?: Json
+          verification?: NonNullable<Json>
         }
         Update: {
           created_at?: string
@@ -362,7 +413,7 @@ export type Database = {
           locker_count?: number
           performed_by?: string
           performed_by_email?: string
-          verification?: Json
+          verification?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -378,6 +429,7 @@ export type Database = {
           owner_name_snapshot: string | null
           success: boolean
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           entered_badge?: string | null
@@ -408,30 +460,31 @@ export type Database = {
           description: string
           id: string
           locker_count: number
-          mapping: Json
+          mapping: NonNullable<Json>
           performed_by: string
           performed_by_email: string
-          verification: Json
+          verification: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
           id?: string
           locker_count: number
-          mapping: Json
+          mapping: NonNullable<Json>
           performed_by: string
           performed_by_email: string
-          verification?: Json
+          verification?: NonNullable<Json>
         }
         Update: {
           created_at?: string
           description?: string
           id?: string
           locker_count?: number
-          mapping?: Json
+          mapping?: NonNullable<Json>
           performed_by?: string
           performed_by_email?: string
-          verification?: Json
+          verification?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -462,6 +515,7 @@ export type Database = {
           updated_at: string
           work_location: string | null
         }
+        ComputedFields: never
         Insert: {
           badge_number?: string | null
           batch_intake_date?: string | null
@@ -541,6 +595,7 @@ export type Database = {
           updated_at: string
           work_location: string | null
         }
+        ComputedFields: never
         Insert: {
           badge_number?: string | null
           batch_intake?: string | null
@@ -594,19 +649,20 @@ export type Database = {
       map_layouts: {
         Row: {
           id: string
-          layout: Json
+          layout: NonNullable<Json>
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           id: string
-          layout: Json
+          layout: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           id?: string
-          layout?: Json
+          layout?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
@@ -620,6 +676,7 @@ export type Database = {
           table_name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accessed_at?: string
           id?: string
@@ -643,6 +700,7 @@ export type Database = {
           full_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -669,6 +727,7 @@ export type Database = {
           previous_status: string | null
           source: string
         }
+        ComputedFields: never
         Insert: {
           changed_by: string
           changed_by_email?: string | null
@@ -707,6 +766,7 @@ export type Database = {
           ticket_ids: string[]
           ticket_numbers: string[]
         }
+        ComputedFields: never
         Insert: {
           action: string
           affected_count?: number
@@ -747,6 +807,7 @@ export type Database = {
           message: string
           request_id: string
         }
+        ComputedFields: never
         Insert: {
           attachment_path?: string | null
           author_id?: string | null
@@ -796,6 +857,7 @@ export type Database = {
           ticket_number: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           badge_number: string
           client_ip?: unknown
@@ -854,6 +916,7 @@ export type Database = {
           undone_at: string | null
           undone_by: string | null
         }
+        ComputedFields: never
         Insert: {
           badge_number?: string | null
           created_at?: string
@@ -921,6 +984,7 @@ export type Database = {
           performed_by_email: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           badge_a?: string | null
           badge_b?: string | null
@@ -969,6 +1033,7 @@ export type Database = {
           removed_count: number
           to_date: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_date: string
@@ -999,6 +1064,7 @@ export type Database = {
           rows_processed: number | null
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           active_count?: number | null
           created_at?: string
@@ -1027,6 +1093,7 @@ export type Database = {
           permission: Database["public"]["Enums"]["app_permission"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           granted_by?: string | null
@@ -1049,6 +1116,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1090,6 +1158,7 @@ export type Database = {
           updated_at: string | null
           work_location: string | null
         }
+        ComputedFields: never
         Insert: {
           badge_number?: string | null
           batch_intake_date?: string | null
@@ -1169,6 +1238,7 @@ export type Database = {
           updated_at: string | null
           work_location: string | null
         }
+        ComputedFields: never
         Insert: {
           badge_number?: string | null
           batch_intake?: string | null
@@ -1239,16 +1309,52 @@ export type Database = {
         Returns: string
       }
       bulk_spare_key_status: { Args: { _changes: Json }; Returns: Json }
+      bulk_status_locker_change: {
+        Args: {
+          _number: string
+          _status: Database["public"]["Enums"]["locker_status"]
+        }
+        Returns: {
+          badge_number: string | null
+          batch_intake: string | null
+          created_at: string
+          custom_status: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          deletion_reason: string | null
+          employee_name: string | null
+          id: string
+          key_lock: string | null
+          location: string
+          locker_number: string
+          map_location: string | null
+          national_id: string | null
+          physical_key_status: Database["public"]["Enums"]["key_status"] | null
+          remark: string | null
+          row_label: string | null
+          spare_key_status: Database["public"]["Enums"]["key_status"] | null
+          status: Database["public"]["Enums"]["locker_status"]
+          unit_type: string | null
+          updated_at: string
+          work_location: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "lockers"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       can_access_lockers: { Args: { _user_id: string }; Returns: boolean }
       can_view_national_id: { Args: { _user_id: string }; Returns: boolean }
-      count_occupancy_drift: { Args: never; Returns: Json }
+      count_occupancy_drift: { Args: Record<PropertyKey, never>; Returns: Json }
       delete_terminated_occupancy_rows: {
         Args: { ids: string[] }
         Returns: number
       }
       derive_occ_category: { Args: { _raw: string }; Returns: string }
       find_duplicate_active_occupants: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           badge_key: string
           badge_number: string
@@ -1275,7 +1381,10 @@ export type Database = {
           termination_date: string
         }[]
       }
-      gen_support_ticket_number: { Args: never; Returns: string }
+      gen_support_ticket_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_support_ticket_public: {
         Args: { _badge: string; _ticket: string }
         Returns: Json
@@ -1333,17 +1442,35 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      locker_facets: { Args: never; Returns: Json }
+      locker_change_admins: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      locker_facets: { Args: Record<PropertyKey, never>; Returns: Json }
       locker_sort_text: { Args: { _raw: string }; Returns: string }
       lookup_ip_needs_review: {
         Args: { _at: string; _ip: string }
         Returns: boolean
       }
+      mask_locker_change_nid: { Args: { v: string }; Returns: string }
       mask_national_id: { Args: { _nid: string }; Returns: string }
-      occupancy_facets: { Args: never; Returns: Json }
+      occupancy_facets: { Args: Record<PropertyKey, never>; Returns: Json }
       reveal_national_id: {
         Args: { _record_id: string; _table_name: string }
         Returns: string
+      }
+      search_locker_changes: {
+        Args: {
+          _admin?: string
+          _before?: string
+          _field?: string
+          _from?: string
+          _locker_id?: string
+          _offset?: number
+          _recent?: boolean
+          _search?: string
+        }
+        Returns: Json
       }
       search_lockers: {
         Args: {
@@ -1409,7 +1536,7 @@ export type Database = {
         }
         Returns: Json
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       submit_locker_identity_claim: {
         Args: {
