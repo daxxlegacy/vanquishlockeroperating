@@ -1,6 +1,5 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
-import { CopyrightFooter } from "@/components/CopyrightFooter";
 import { AuthProvider } from "@/lib/auth";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
@@ -91,7 +90,6 @@ function RootComponent() {
     <AuthProvider>
       <CachePrewarm />
       <Outlet />
-      <CopyrightFooter />
       <Toaster richColors position="top-right" />
     </AuthProvider>
   );
