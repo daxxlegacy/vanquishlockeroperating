@@ -123,3 +123,13 @@
 - [x] Added admin-only atomic RPC and both unique guards in 0004; exact occupancy duplicates removed: 0; existing active termination duplicate groups: 0.
 - [x] All four terminateLocker callers use final committed cache state; both dialogs no longer invent patches; HR failures toast per locker; upload failures stop with a toast. No search/pagination changes.
 - [x] Verified 1000C single and 1001A/1001B HR bulk, each one occupancy row/termination/history card; simultaneous duplicated requests returned 200/200 with one write. Rollback-only database rule tests passed for normalized multi-category rows, other-person history, spare keys, Undo snapshot, noop retry, fallback, rollback and admin-only access. Seven code tests pass, controlled UI error visible, no browser errors, build OK. Five requested real test terminations retained; Active occupancy 9,526 → 9,521, lockers 11,472 unchanged, duplicate badge groups 0. An unrelated live termination happened during checks, so historical total comparison is not isolated.
+# Occupancy categories in P2/P3 (fix request)
+- [ ] Check each of the five listed causes against the live database and the preview, and report what was found.
+- [ ] Fix anything still showing Staff/Shoe/HR in P2/P3; verify P2 1,170 / P3 588 Full, IDL 0, P1 unchanged.
+
+# Shared lockers (P2/P3)
+- [ ] Database: allow_shared_lockers, is_shared, max_sharers fixed at 2, locker_sharers, masked view, RPCs, limit trigger, reveal, search by sharer.
+- [ ] Locker detail: Shared toggle, Shared with section, Add sharer, End sharing, terminate with promote.
+- [ ] Lockers page badge + filter; Occupancy sharer rows; duplicate tools ignore shared lockers.
+- [ ] Roster tools, Locker Inquiry QR, Reconcile, exports, instant cache updates.
+- [ ] Verify the full list in the note; P1 unchanged.

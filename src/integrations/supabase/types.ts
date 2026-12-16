@@ -737,6 +737,98 @@ export type Database = {
           },
         ]
       }
+      locker_sharers: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          added_by_email: string | null
+          badge_number: string
+          employee_name: string
+          ended_at: string | null
+          ended_by: string | null
+          ended_by_email: string | null
+          ended_kind: string | null
+          ended_reason: string | null
+          id: string
+          locker_id: string
+          locker_number: string
+          national_id: string | null
+          reason_category: string | null
+          reason_code: string | null
+          site_id: string
+          termination_date: string | null
+          termination_type: string | null
+          work_location: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          added_by_email?: string | null
+          badge_number: string
+          employee_name: string
+          ended_at?: string | null
+          ended_by?: string | null
+          ended_by_email?: string | null
+          ended_kind?: string | null
+          ended_reason?: string | null
+          id?: string
+          locker_id: string
+          locker_number: string
+          national_id?: string | null
+          reason_category?: string | null
+          reason_code?: string | null
+          site_id: string
+          termination_date?: string | null
+          termination_type?: string | null
+          work_location?: string | null
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          added_by_email?: string | null
+          badge_number?: string
+          employee_name?: string
+          ended_at?: string | null
+          ended_by?: string | null
+          ended_by_email?: string | null
+          ended_kind?: string | null
+          ended_reason?: string | null
+          id?: string
+          locker_id?: string
+          locker_number?: string
+          national_id?: string | null
+          reason_category?: string | null
+          reason_code?: string | null
+          site_id?: string
+          termination_date?: string | null
+          termination_type?: string | null
+          work_location?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locker_sharers_locker_id_fkey"
+            columns: ["locker_id"]
+            isOneToOne: false
+            referencedRelation: "lockers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locker_sharers_locker_id_fkey"
+            columns: ["locker_id"]
+            isOneToOne: false
+            referencedRelation: "lockers_masked"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locker_sharers_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lockers: {
         Row: {
           badge_number: string | null
@@ -749,14 +841,17 @@ export type Database = {
           deletion_reason: string | null
           employee_name: string | null
           id: string
+          is_shared: boolean
           key_lock: string | null
           location: string
           locker_number: string
           map_location: string | null
+          max_sharers: number
           national_id: string | null
           physical_key_status: Database["public"]["Enums"]["key_status"] | null
           remark: string | null
           row_label: string | null
+          sharer_count: number
           site_id: string
           spare_key_status: Database["public"]["Enums"]["key_status"] | null
           status: Database["public"]["Enums"]["locker_status"]
@@ -776,14 +871,17 @@ export type Database = {
           deletion_reason?: string | null
           employee_name?: string | null
           id?: string
+          is_shared?: boolean
           key_lock?: string | null
           location: string
           locker_number: string
           map_location?: string | null
+          max_sharers?: number
           national_id?: string | null
           physical_key_status?: Database["public"]["Enums"]["key_status"] | null
           remark?: string | null
           row_label?: string | null
+          sharer_count?: number
           site_id?: string
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
           status?: Database["public"]["Enums"]["locker_status"]
@@ -802,14 +900,17 @@ export type Database = {
           deletion_reason?: string | null
           employee_name?: string | null
           id?: string
+          is_shared?: boolean
           key_lock?: string | null
           location?: string
           locker_number?: string
           map_location?: string | null
+          max_sharers?: number
           national_id?: string | null
           physical_key_status?: Database["public"]["Enums"]["key_status"] | null
           remark?: string | null
           row_label?: string | null
+          sharer_count?: number
           site_id?: string
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
           status?: Database["public"]["Enums"]["locker_status"]
@@ -954,6 +1055,7 @@ export type Database = {
       sites: {
         Row: {
           active: boolean
+          allow_shared_lockers: boolean
           category_scheme: string
           code: string
           created_at: string
@@ -964,6 +1066,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          allow_shared_lockers?: boolean
           category_scheme?: string
           code: string
           created_at?: string
@@ -973,6 +1076,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          allow_shared_lockers?: boolean
           category_scheme?: string
           code?: string
           created_at?: string
@@ -1667,14 +1771,17 @@ export type Database = {
           deletion_reason: string | null
           employee_name: string | null
           id: string | null
+          is_shared: boolean | null
           key_lock: string | null
           location: string | null
           locker_number: string | null
           map_location: string | null
+          max_sharers: number | null
           national_id: string | null
           physical_key_status: Database["public"]["Enums"]["key_status"] | null
           remark: string | null
           row_label: string | null
+          sharer_count: number | null
           site_id: string | null
           spare_key_status: Database["public"]["Enums"]["key_status"] | null
           status: Database["public"]["Enums"]["locker_status"] | null
@@ -1694,14 +1801,17 @@ export type Database = {
           deletion_reason?: string | null
           employee_name?: string | null
           id?: string | null
+          is_shared?: boolean | null
           key_lock?: string | null
           location?: string | null
           locker_number?: string | null
           map_location?: string | null
+          max_sharers?: number | null
           national_id?: never
           physical_key_status?: Database["public"]["Enums"]["key_status"] | null
           remark?: string | null
           row_label?: string | null
+          sharer_count?: number | null
           site_id?: string | null
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
           status?: Database["public"]["Enums"]["locker_status"] | null
@@ -1720,14 +1830,17 @@ export type Database = {
           deletion_reason?: string | null
           employee_name?: string | null
           id?: string | null
+          is_shared?: boolean | null
           key_lock?: string | null
           location?: string | null
           locker_number?: string | null
           map_location?: string | null
+          max_sharers?: number | null
           national_id?: never
           physical_key_status?: Database["public"]["Enums"]["key_status"] | null
           remark?: string | null
           row_label?: string | null
+          sharer_count?: number | null
           site_id?: string | null
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
           status?: Database["public"]["Enums"]["locker_status"] | null
@@ -1747,6 +1860,16 @@ export type Database = {
       }
     }
     Functions: {
+      add_locker_sharer: {
+        Args: {
+          _badge_number: string
+          _employee_name: string
+          _locker_id: string
+          _national_id?: string
+          _work_location?: string
+        }
+        Returns: Json
+      }
       add_support_ticket_reply_public: {
         Args: {
           _badge: string
@@ -1788,14 +1911,17 @@ export type Database = {
           deletion_reason: string | null
           employee_name: string | null
           id: string
+          is_shared: boolean
           key_lock: string | null
           location: string
           locker_number: string
           map_location: string | null
+          max_sharers: number
           national_id: string | null
           physical_key_status: Database["public"]["Enums"]["key_status"] | null
           remark: string | null
           row_label: string | null
+          sharer_count: number
           site_id: string
           spare_key_status: Database["public"]["Enums"]["key_status"] | null
           status: Database["public"]["Enums"]["locker_status"]
@@ -1824,6 +1950,17 @@ export type Database = {
         Returns: number
       }
       derive_occ_category: { Args: { _raw: string }; Returns: string }
+      end_locker_sharer: {
+        Args: {
+          _reason: string
+          _reason_category?: string
+          _reason_code?: string
+          _sharer_id: string
+          _termination_date?: string
+          _termination_type?: string
+        }
+        Returns: Json
+      }
       find_duplicate_active_occupants: {
         Args: { _site_id?: string }
         Returns: {
@@ -1929,6 +2066,29 @@ export type Database = {
       }
       locker_change_admins: { Args: { _site_id?: string }; Returns: string[] }
       locker_facets: { Args: { _site_id?: string }; Returns: Json }
+      locker_sharers_masked_rows: {
+        Args: { _site_id?: string }
+        Returns: {
+          added_at: string
+          added_by_email: string
+          badge_number: string
+          employee_name: string
+          ended_at: string
+          ended_by_email: string
+          ended_kind: string
+          ended_reason: string
+          id: string
+          locker_id: string
+          locker_number: string
+          national_id: string
+          reason_category: string
+          reason_code: string
+          site_id: string
+          termination_date: string
+          termination_type: string
+          work_location: string
+        }[]
+      }
       locker_sort_text: { Args: { _raw: string }; Returns: string }
       lookup_ip_needs_review: {
         Args: { _at: string; _ip: string; _site_id?: string }
@@ -1973,6 +2133,7 @@ export type Database = {
           _missing_nid?: boolean
           _offset?: number
           _search?: string
+          _shared?: boolean
           _site_id?: string
           _sort_col?: string
           _sort_dir?: string
@@ -2032,8 +2193,17 @@ export type Database = {
         }
         Returns: Json
       }
+      set_locker_shared: {
+        Args: { _locker_id: string; _shared: boolean }
+        Returns: Json
+      }
+      sharer_locker_ids: {
+        Args: { _search: string; _site_id: string }
+        Returns: string[]
+      }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      site_allows_shared: { Args: { _site_id: string }; Returns: boolean }
       site_id_from_code: { Args: { _code: string }; Returns: string }
       submit_locker_identity_claim: {
         Args: {
@@ -2084,6 +2254,19 @@ export type Database = {
           _new_status?: Database["public"]["Enums"]["locker_status"]
           _reason: string
           _termination_date: string
+        }
+        Returns: Json
+      }
+      terminate_shared_locker_promote: {
+        Args: {
+          _locker_id: string
+          _reason: string
+          _reason_category?: string
+          _reason_code?: string
+          _reason_detail?: string
+          _sharer_id: string
+          _termination_date: string
+          _termination_type?: string
         }
         Returns: Json
       }

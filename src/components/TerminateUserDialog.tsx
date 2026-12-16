@@ -17,6 +17,7 @@ import { KeyBadge, isCombinationLock } from "@/components/KeyBadge";
 import type { Database } from "@/integrations/supabase/types";
 import { TerminationMetadataFields } from "@/components/TerminationMetadataFields";
 import { suggestedType, validTerminationMetadata, type TerminationMetadata, type ReasonCode } from "@/lib/termination-reasons";
+import { SharedTerminationChoice, useActiveSharers } from "@/components/SharedTerminationChoice";
 
 const SPARE_KEY_WARNING_STATUSES = ["missing", "with_employee"];
 
@@ -37,18 +38,23 @@ export function TerminateUserDialog({ open, onOpenChange, locker, onTerminated }
   const [metadata, setMetadata] = useState<TerminationMetadata>({});
   const [newStatus, setNewStatus] = useState<Database["public"]["Enums"]["locker_status"]>(() => defaultPostTerminationStatus(locker.key_lock));
   const [busy, setBusy] = useState(false);
+  // Shared lockers only: the sharer takes over as main occupant when the main occupant leaves.
+  const { sharers, loading: sharersLoading } = useActiveSharers(locker, open);
+  const promote = sharers[0] ?? null;
 
   const iso = parseBatchIntake(date);
   const dateOk = !!iso;
-  const canSubmit = dateOk && !busy && !!locker.employee_name && !!reason && validTerminationMetadata(metadata);
+  const canSubmit = dateOk && !busy && !sharersLoading && !!locker.employee_name && !!reason && validTerminationMetadata(metadata);
 
   const handleTerminate = async () => {
     if (!canSubmit || !iso || !reason) return;
     setBusy(true);
     try {
-      await terminateLocker(locker, iso, reason === "OTHER" ? "OTHERS" : reason, newStatus, metadata);
+      await terminateLocker(locker, iso, reason === "OTHER" ? "OTHERS" : reason, newStatus, metadata, promote?.id);
       invalidateLockersCache();
-      toast.success(`Terminated ${locker.employee_name} from ${locker.locker_number}`);
+      toast.success(promote
+        ? `Terminated ${locker.employee_name}; ${promote.employee_name} is now the main occupant of ${locker.locker_number}`
+        : `Terminated ${locker.employee_name} from ${locker.locker_number}`);
       onOpenChange(false);
       setReason("");
       setMetadata({});
@@ -97,6 +103,8 @@ export function TerminateUserDialog({ open, onOpenChange, locker, onTerminated }
           </Link>
         </div>
 
+        {promote && <SharedTerminationChoice sharer={promote} lockerNumber={locker.locker_number} />}
+
         <div className="space-y-4 py-2">
           <div>
             <Label htmlFor="term-date">Termination date (dd/mm/yyyy) *</Label>
@@ -109,7 +117,7 @@ export function TerminateUserDialog({ open, onOpenChange, locker, onTerminated }
             />
             {!dateOk && date && <p className="text-xs text-destructive mt-1">Use format dd/mm/yyyy</p>}
           </div>
-          <div>
+          <div className={promote ? "hidden" : undefined}>
             <Label htmlFor="term-status">Locker status after termination *</Label>
             <Select value={newStatus} onValueChange={(v) => setNewStatus(v as Database["public"]["Enums"]["locker_status"])}>
               <SelectTrigger id="term-status"><SelectValue /></SelectTrigger>

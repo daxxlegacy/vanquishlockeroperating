@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UserMinus, ArrowLeft, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { terminateLocker } from "@/lib/termination-actions";
+import { SharedTerminationChoice, useActiveSharers } from "@/components/SharedTerminationChoice";
 import { invalidateLockersCache } from "@/lib/lockers-cache";
 import { LOCKER_STATUSES, STATUS_LABEL, defaultPostTerminationStatus } from "@/lib/locker-status";
 import type { Database } from "@/integrations/supabase/types";
@@ -81,6 +82,10 @@ function TerminatePage() {
     return `${yyyy}-${mm}-${dd}`;
   })() : null;
 
+  // Shared lockers only: the sharer takes over as main occupant when the main occupant leaves.
+  const { sharers, loading: sharersLoading } = useActiveSharers(locker);
+  const promote = sharers[0] ?? null;
+
   useEffect(() => { if (!loading && !user) navigate({ to: "/auth" }); }, [user, loading, navigate]);
 
   useEffect(() => {
@@ -132,15 +137,17 @@ function TerminatePage() {
   }
 
   const isAdmin = role === "admin";
-  const canSubmit = !dateError && !busy && !!locker.employee_name && confirmText.trim() === locker.locker_number && isAdmin && !!reason && validTerminationMetadata(metadata);
+  const canSubmit = !dateError && !busy && !!locker.employee_name && confirmText.trim() === locker.locker_number && isAdmin && !sharersLoading && !!reason && validTerminationMetadata(metadata);
 
   const handleTerminate = async () => {
     if (!canSubmit || !iso || !reason) return;
     setBusy(true);
     try {
-      await terminateLocker(locker, iso, reason === "OTHER" ? "OTHERS" : reason, newStatus, metadata);
+      await terminateLocker(locker, iso, reason === "OTHER" ? "OTHERS" : reason, newStatus, metadata, promote?.id);
       invalidateLockersCache();
-      toast.success(`Terminated ${locker.employee_name} from ${locker.locker_number}`);
+      toast.success(promote
+        ? `Terminated ${locker.employee_name}; ${promote.employee_name} is now the main occupant of ${locker.locker_number}`
+        : `Terminated ${locker.employee_name} from ${locker.locker_number}`);
       setDone(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Termination failed");
@@ -206,7 +213,8 @@ function TerminatePage() {
                   <p className="text-xs text-muted-foreground mt-1">Looks good — will save as {iso}.</p>
                 )}
               </div>
-              <div>
+              {promote && <SharedTerminationChoice sharer={promote} lockerNumber={locker.locker_number} />}
+              <div className={promote ? "hidden" : undefined}>
                 <Label htmlFor="ts">Locker status after termination *</Label>
                 <Select value={newStatus} onValueChange={(v) => setNewStatus(v as Database["public"]["Enums"]["locker_status"])}>
                   <SelectTrigger id="ts"><SelectValue /></SelectTrigger>

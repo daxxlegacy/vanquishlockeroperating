@@ -22,6 +22,9 @@ import { KeyBadge, isCombinationLock } from "@/components/KeyBadge";
 import type { Database } from "@/integrations/supabase/types";
 import { NationalIdCell } from "@/components/NationalIdCell";
 import { LockerChangeHistory } from "@/components/operations/LockerChangeHistory";
+import { SharedLockerSection } from "@/components/SharedLockerSection";
+import { sharedLockersAllowed } from "@/lib/plant-categories";
+import { usePermissions } from "@/lib/permissions";
 
 type Locker = Database["public"]["Tables"]["lockers"]["Row"];
 
@@ -51,6 +54,7 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
   const [historyOpen, setHistoryOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
   const isAdmin = role === "admin";
+  const { has } = usePermissions();
   const editedRef = useRef(false);
   // Status the locker had when the dialog opened — used to audit real changes.
   const originalStatusRef = useRef<string | null>(null);
@@ -274,6 +278,14 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
                   rows={2}
                 />
               </div>
+              {sharedLockersAllowed() && (
+                <SharedLockerSection
+                  locker={locker}
+                  isAdmin={isAdmin}
+                  canEdit={isAdmin || has("locker_management")}
+                  onChanged={(fields) => setLocker((cur) => (cur ? { ...cur, ...fields } : cur))}
+                />
+              )}
             </div>
           )}
           <DialogFooter className="gap-2 flex-col sm:flex-row sm:justify-between">

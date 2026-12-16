@@ -1,7 +1,10 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { plantKey } from "@/lib/plant";
-import { isManualPlant, plantCategories, plantCategoryLabel } from "@/lib/plant-categories";
+import { isManualPlant, plantCategories, plantCategoryLabel, sharedLockersAllowed } from "@/lib/plant-categories";
+import { sharedBadgeLabel } from "@/lib/shared-locker-rules";
+import { fetchActiveSharers } from "@/lib/locker-sharers";
+import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PageGuard } from "@/components/PageGuard";
 import { useEffect, useMemo, useState, memo, useRef } from "react";
@@ -134,6 +137,9 @@ function LockersPage() {
   // Plants that store the category on each locker can filter by it.
   const manualCategories = isManualPlant() ? plantCategories() : null;
   const [categoryFilter, setCategoryFilter] = useState("all");
+  // Shared lockers exist only in plants that allow them; elsewhere the filter is never shown or sent.
+  const allowShared = sharedLockersAllowed();
+  const [sharedFilter, setSharedFilter] = useState(false);
   const [missingNidFilter, setMissingNidFilter] = useState(false);
   const [missingBadgeFilter, setMissingBadgeFilter] = useState(false);
   const [filtersHydrated, setFiltersHydrated] = useState(false);
@@ -204,6 +210,7 @@ function LockersPage() {
     locFilter,
     keyLockFilter,
     ...(manualCategories ? { categoryFilter } : {}),
+    ...(allowShared && sharedFilter ? { sharedOnly: true } : {}),
     missingNid: missingNidFilter,
     missingBadge: missingBadgeFilter,
     statusIn,
@@ -211,7 +218,7 @@ function LockersPage() {
     sortCol: sort?.col ?? "num",
     sortDir: sort?.dir ?? "asc",
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [page, debouncedSearch, statusFilter, locFilter, keyLockFilter, categoryFilter, missingNidFilter, missingBadgeFilter, statusIn, locationIn, sort]);
+  }), [page, debouncedSearch, statusFilter, locFilter, keyLockFilter, categoryFilter, allowShared, sharedFilter, missingNidFilter, missingBadgeFilter, statusIn, locationIn, sort]);
 
   const {
     rows: pageRows, total, missingNid: missingNidCount, missingBadge: missingBadgeCount,
@@ -223,7 +230,7 @@ function LockersPage() {
   // Reset to the first page whenever the result set changes shape.
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, statusFilter, locFilter, keyLockFilter, categoryFilter, missingNidFilter, missingBadgeFilter, statusIn, locationIn, sort]);
+  }, [debouncedSearch, statusFilter, locFilter, keyLockFilter, categoryFilter, sharedFilter, missingNidFilter, missingBadgeFilter, statusIn, locationIn, sort]);
 
   // Mirror current filter/sort state into the URL ?f= param for sharing.
   useEffect(() => {
@@ -261,6 +268,7 @@ function LockersPage() {
     locFilter !== "all" ||
     keyLockFilter !== "all" ||
     categoryFilter !== "all" ||
+    sharedFilter ||
     missingNidFilter ||
     missingBadgeFilter ||
     sort !== null ||
@@ -272,6 +280,7 @@ function LockersPage() {
     setLocFilter("all");
     setKeyLockFilter("all");
     setCategoryFilter("all");
+    setSharedFilter(false);
     setMissingNidFilter(false);
     setMissingBadgeFilter(false);
     setColFilters({});
@@ -287,20 +296,44 @@ function LockersPage() {
     // them from the server in chunks and discard afterwards.
     const all = await fetchAllMatchingLockers(query);
     const nidMap = canRevealNid ? await fetchFullNationalIds("lockers", all.map((l) => l.id)) : new Map<string, string>();
-    return all.map((l) => ({
-      "Locker Number": l.locker_number,
-      "Location": l.location,
-      ...(manualCategories ? { "Category": plantCategoryLabel(l.category) } : {}),
-      "Key Lock": l.key_lock ?? "",
-      "Badge Number": l.badge_number ?? "",
-      "National ID": canRevealNid ? (nidMap.get(l.id) ?? maskNationalId(l.national_id)) : fullyMaskNationalId(l.national_id),
-      "Employee Name": l.employee_name ?? "",
-      "Work Location": l.work_location ?? "",
-      "Status": (l.custom_status ?? "").trim() || (STATUS_LABEL[l.status as LockerStatus] ?? l.status),
-      "Custom Status": l.custom_status ?? "",
-      "Batch Intake": formatBatchIntake(l.batch_intake),
-      "Remark": l.remark ?? "",
-    }));
+    // Plants with shared lockers get a "Shared" column and one row per person: the sharer's
+    // row follows the locker's own row. A sharer's national ID is always masked in the file.
+    const sharersByLocker = new Map<string, Awaited<ReturnType<typeof fetchActiveSharers>>>();
+    if (allowShared && all.some((l) => l.is_shared && l.sharer_count > 0)) {
+      for (const s of await fetchActiveSharers()) {
+        const list = sharersByLocker.get(s.locker_id);
+        if (list) list.push(s); else sharersByLocker.set(s.locker_id, [s]);
+      }
+    }
+    return all.flatMap((l) => {
+      const status = (l.custom_status ?? "").trim() || (STATUS_LABEL[l.status as LockerStatus] ?? l.status);
+      const own = {
+        "Locker Number": l.locker_number,
+        "Location": l.location,
+        ...(manualCategories ? { "Category": plantCategoryLabel(l.category) } : {}),
+        ...(allowShared ? { "Shared": l.is_shared ? (sharedBadgeLabel(l) ?? "Shared") + " · main occupant" : "" } : {}),
+        "Key Lock": l.key_lock ?? "",
+        "Badge Number": l.badge_number ?? "",
+        "National ID": canRevealNid ? (nidMap.get(l.id) ?? maskNationalId(l.national_id)) : fullyMaskNationalId(l.national_id),
+        "Employee Name": l.employee_name ?? "",
+        "Work Location": l.work_location ?? "",
+        "Status": status,
+        "Custom Status": l.custom_status ?? "",
+        "Batch Intake": formatBatchIntake(l.batch_intake),
+        "Remark": l.remark ?? "",
+      };
+      const sharerRows = (sharersByLocker.get(l.id) ?? []).map((s) => ({
+        ...own,
+        "Shared": (sharedBadgeLabel(l) ?? "Shared") + " · sharer",
+        "Badge Number": s.badge_number,
+        "National ID": canRevealNid ? maskNationalId(s.national_id) : fullyMaskNationalId(s.national_id),
+        "Employee Name": s.employee_name,
+        "Work Location": s.work_location ?? "",
+        "Batch Intake": formatBatchIntake(s.added_at.slice(0, 10)),
+        "Remark": "",
+      }));
+      return [own, ...sharerRows];
+    });
   };
 
 
@@ -396,7 +429,7 @@ function LockersPage() {
         <Card className="p-4 mt-6 flex gap-3 flex-wrap">
           <div className="relative flex-1 min-w-0 sm:min-w-[240px] w-full sm:w-auto">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input ref={searchInputRef} placeholder="Search locker, employee, badge, key lock…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+            <Input ref={searchInputRef} placeholder={allowShared ? "Search locker, employee, badge, key lock, sharer…" : "Search locker, employee, badge, key lock…"} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
             {!search && (
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none hidden sm:inline">
                 Press / to search
@@ -443,6 +476,11 @@ function LockersPage() {
             </Select>
           )}
 
+          {allowShared && (
+            <Button variant={sharedFilter ? "default" : "outline"} aria-pressed={sharedFilter} onClick={() => setSharedFilter((v) => !v)}>
+              Shared lockers
+            </Button>
+          )}
           <Button
             variant={missingNidFilter ? "default" : "outline"}
             onClick={() => setMissingNidFilter((v) => !v)}
@@ -576,6 +614,7 @@ function MobileLockerList({
                 <div className="flex items-center gap-2">
                   {flagged && <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0" aria-hidden />}
                   <span className="font-semibold text-base truncate">{l.locker_number}</span>
+                  {l.is_shared && <Badge variant="secondary" className="shrink-0 text-[10px] px-1.5 py-0">{sharedBadgeLabel(l)}</Badge>}
                 </div>
                 <div className="text-xs text-muted-foreground truncate">{l.location}</div>
               </div>
@@ -629,6 +668,7 @@ const LockerRow = memo(function LockerRow({ index, style, rows, onPick, warnings
       <div className="px-3 truncate font-medium flex items-center gap-1.5">
         {flagged && <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0" aria-hidden />}
         <span className="truncate">{l.locker_number}</span>
+        {l.is_shared && <Badge variant="secondary" className="shrink-0 text-[10px] px-1.5 py-0">{sharedBadgeLabel(l)}</Badge>}
       </div>
       <div className="px-3 truncate" title={l.location}>{l.location}</div>
       <div className="px-3 truncate text-xs text-muted-foreground" title={l.key_lock ?? ""}>{l.key_lock ?? "—"}</div>

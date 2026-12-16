@@ -37,7 +37,7 @@ export function useCanRevealNationalId(): boolean {
   return has("view_national_id");
 }
 
-export type NidTable = "lockers" | "locker_occupancy";
+export type NidTable = "lockers" | "locker_occupancy" | "locker_sharers";
 
 /** Calls the server-side reveal RPC (logged + rate-limited). */
 export function useRevealNationalId() {

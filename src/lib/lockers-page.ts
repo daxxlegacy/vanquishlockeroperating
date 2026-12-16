@@ -27,6 +27,8 @@ export type LockersQuery = {
   keyLockFilter: string;
   /** Stored category; only plants with stored categories set it. */
   categoryFilter?: string;
+  /** Only shared lockers; set only in plants that allow them. */
+  sharedOnly?: boolean;
   missingNid: boolean;
   missingBadge: boolean;
   statusIn?: string[];
@@ -64,6 +66,7 @@ function rpcArgs(q: LockersQuery, limit: number, offset: number) {
     _limit: limit,
     _offset: offset,
     ...(q.categoryFilter && q.categoryFilter !== "all" ? { _category: q.categoryFilter } : {}),
+    ...(q.sharedOnly ? { _shared: true } : {}),
   };
 }
 

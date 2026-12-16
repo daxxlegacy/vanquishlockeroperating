@@ -58,8 +58,19 @@ export async function terminateLocker(
   reason: string | null,
   newStatus: LockerStatus = "empty",
   metadata: TerminationMetadata = {},
+  /** Shared lockers only: the sharer who becomes the main occupant in the same step. */
+  promoteSharerId?: string | null,
 ): Promise<AtomicTerminationResult> {
-  const { data, error } = await supabase.rpc("terminate_locker_atomic", {
+  const { data, error } = promoteSharerId ? await supabase.rpc("terminate_shared_locker_promote", {
+    _locker_id: locker.id,
+    _sharer_id: promoteSharerId,
+    _termination_date: terminationDateIso,
+    _reason: reason?.trim() || "",
+    _termination_type: metadata.termination_type ?? undefined,
+    _reason_code: metadata.reason_code ?? undefined,
+    _reason_category: metadata.reason_category ?? undefined,
+    _reason_detail: metadata.reason_detail ?? undefined,
+  }) : await supabase.rpc("terminate_locker_atomic", {
     _locker_id: locker.id,
     _termination_date: terminationDateIso,
     _reason: reason?.trim() || "",

@@ -134,6 +134,20 @@
       "when": 1797405235920,
       "tag": "0018_plant_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797407756130,
+      "tag": "0019_shared_lockers",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797407848712,
+      "tag": "0020_shared_lockers_lock_table",
+      "breakpoints": true
     }
   ]
 }
