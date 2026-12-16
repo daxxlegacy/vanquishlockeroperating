@@ -131,3 +131,9 @@
 - [x] Locker window section, termination promote choice (both forms), Lockers badge/filter/export, Occupancy rows/history/export/End sharing, HR Listing ends sharers, Roster Check and ID check count sharers, Locker Inquiry finds sharers (badge only, confirmed by Farid).
 - [x] Verified in P2 on locker 1A with test people, then removed them; P1 counts and pages unchanged.
 - [ ] Not done: Roster Sync and the Mednefits tab work on main occupants only; Lockers export still gives the main occupant's full ID to people allowed to see IDs (existing behaviour) - waits on Farid's decision.
+
+# Rented Locker, P3 without IDL, key locks (P2/P3)
+- [x] Step 1 preview sent (nothing changed): 90 Rented lockers 001–090, key lock rules cover every P2/P3 locker, no unmatched numbers.
+- [ ] Waiting on Farid: OK to apply, and whether "Pull Lock" is the same lock as P1's "Pull Key Lock Rectangle".
+- [ ] Step 2: add 'rented' (P2), remove IDL from P3, allow 3-digit numbers for Rented in P2 only, create 001–090, set key locks, one audit entry per plant.
+- [ ] Step 3: verify and report with file and migration list.
