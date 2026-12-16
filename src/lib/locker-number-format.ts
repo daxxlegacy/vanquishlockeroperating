@@ -15,7 +15,7 @@ export function isDigitsOnlyNumber(n: string): boolean {
 
 /** A number for a locker of the given stored category (undefined in plants that derive the category). */
 export function lockerNumberFitsCategory(n: string, category?: string | null): boolean {
-  if (category === RENTED_CATEGORY) return RENTED_LOCKER_NUMBER.test(n) || STANDARD_LOCKER_NUMBER.test(n);
+  if (category === RENTED_CATEGORY) return RENTED_LOCKER_NUMBER.test(n);
   return STANDARD_LOCKER_NUMBER.test(n);
 }
 

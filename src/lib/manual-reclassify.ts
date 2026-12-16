@@ -91,6 +91,10 @@ export function buildReclassifyPreview(requests: ReclassifyRequest[], lockers: R
       preview.problems.push({ lockerNumber: n, reason: "A 3-digit locker number can only be a Rented Locker" });
       continue;
     }
+    if (!isDigitsOnlyNumber(n) && r.category === RENTED_CATEGORY) {
+      preview.problems.push({ lockerNumber: n, reason: "Rented Locker holds only 3-digit numbers such as 001" });
+      continue;
+    }
     if (locker.category === r.category) preview.already.push(locker);
     else preview.moves.push({ locker, from: locker.category, to: r.category });
   }

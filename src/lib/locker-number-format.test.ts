@@ -8,7 +8,7 @@ import { buildReclassifyPreview, expandLockerInput } from "./manual-reclassify";
 
 test("a Rented Locker number is exactly three digits with leading zeros kept", () => {
   for (const n of ["001", "045", "090"]) assert.equal(lockerNumberFitsCategory(n, "rented"), true);
-  for (const n of ["1", "01", "0001", "1234"]) assert.equal(lockerNumberFitsCategory(n, "rented"), false);
+  for (const n of ["1", "01", "0001", "1234", "139A", "B13"]) assert.equal(lockerNumberFitsCategory(n, "rented"), false);
 });
 
 test("three digits are refused for every category other than Rented Locker", () => {
@@ -41,10 +41,9 @@ test("001 to 090 sort in order and a typed range stays within the three-digit lo
   assert.deepEqual(expandLockerInput("2A-2B", lockers, true).numbers, ["2A", "2B"]);
 });
 
-test("Reclassify refuses to move a three-digit locker out of Rented Locker", () => {
+test("Reclassify refuses to move a three-digit locker out of Rented Locker or a lettered locker into it", () => {
   const lockers = [{ id: "a", locker_number: "001", location: "Walkway Café", category: "rented" }, { id: "b", locker_number: "139A", location: "Walkway Café", category: "main" }];
   const p = buildReclassifyPreview([{ lockerNumber: "001", category: "main" }, { lockerNumber: "139A", category: "rented" }], lockers);
-  assert.equal(p.moves.length, 1);
-  assert.equal(p.moves[0]?.locker.locker_number, "139A");
-  assert.equal(p.problems.length, 1);
+  assert.equal(p.moves.length, 0);
+  assert.equal(p.problems.length, 2);
 });

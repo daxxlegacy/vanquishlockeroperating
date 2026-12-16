@@ -169,6 +169,13 @@
       "when": 1797433943975,
       "tag": "0023_rented_numbers_sort_together",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797434232717,
+      "tag": "0024_rented_only_three_digit_numbers",
+      "breakpoints": true
     }
   ]
 }
