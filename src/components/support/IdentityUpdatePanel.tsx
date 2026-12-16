@@ -3,6 +3,7 @@
 // submitted identity claims. Independent from the Locker Inquiry QR.
 // View-only: no approve/reject workflow — admins consume submissions directly.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { plantPathPrefix } from "@/lib/plant";
 import QRCode from "qrcode";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ type Claim = {
 export function IdentityUpdatePanel() {
   const url = useMemo(() => {
     if (typeof window === "undefined") return "";
-    return `${window.location.origin}/locker-identity-update`;
+    return `${window.location.origin}${plantPathPrefix()}/locker-identity-update`;
   }, []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 

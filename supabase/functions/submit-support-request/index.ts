@@ -59,6 +59,7 @@ Deno.serve(async (req) => {
     _contact_number: contact_number,
     _message: message,
     _ip: ip || null,
+    _site_code: String(body.site ?? "P1"),
   });
 
   if (error) {

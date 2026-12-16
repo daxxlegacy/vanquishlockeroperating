@@ -1,5 +1,6 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { useState } from "react";
+import { usePublicPlantParams } from "@/lib/public-plant";
 import { useNavigate } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ export function HelpMenu({
   const [panel, setPanel] = useState<Panel>("menu");
   const [tb, setTb] = useState("");
   const navigate = useNavigate();
+  const plantParams = usePublicPlantParams();
 
   const scrollFocusIntoView = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setTimeout(() => {
@@ -95,7 +97,7 @@ export function HelpMenu({
                 e.preventDefault();
                 const b = tb.trim();
                 if (!b) return;
-                navigate({ to: "/ticket", search: { b } });
+                navigate({ to: "/{-$plant}/ticket", params: plantParams, search: { b } });
               }}
               className="space-y-3"
             >

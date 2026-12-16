@@ -1,5 +1,6 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { isKnownPublicPlantParam, publicPlantCode } from "@/lib/plant";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +12,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, ShieldCheck, ClipboardCheck, CheckCircle2 } from "lucide-react";
 import lockerDiagram from "@/assets/locker-diagram.png.asset.json";
 
-export const Route = createFileRoute("/locker-identity-update")({
+export const Route = createFileRoute("/{-$plant}/locker-identity-update")({
+  // Only the plants with their own public address are served here; anything else is not a page.
+  beforeLoad: ({ params }) => { if (!isKnownPublicPlantParam(params.plant)) throw notFound(); },
   head: () => ({
     meta: [
       { property: "og:title", content: "Kemas Kini Identiti Loker" },
@@ -103,6 +106,7 @@ function LockerIdentityUpdatePage() {
     try {
       const { data, error: rpcErr } = await supabase.functions.invoke("submit-locker-identity-claim", {
         body: {
+          site: publicPlantCode(),
           claim_type: duplicateMode ? "multiple_locker" : "unknown_owner",
           source: duplicateMode ? "duplicate_notice" : "identity_update",
           locker_number: parsed.data.locker,

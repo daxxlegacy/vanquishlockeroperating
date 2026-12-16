@@ -1,5 +1,6 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { useEffect, useRef, useState } from "react";
+import { publicPlantCode } from "@/lib/plant";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +33,7 @@ export function FaqAssistant({ lang = "en" }: { lang?: Lang }) {
     setQuestion("");
     try {
       const { data, error: err } = await supabase.functions.invoke("faq-assistant", {
-        body: { question: q },
+        body: { question: q, site: publicPlantCode() },
       });
       if (err || !data || (data as { error?: string }).error) {
         const msg = (data as { error?: string } | null)?.error ?? err?.message ?? "";

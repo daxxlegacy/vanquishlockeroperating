@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { PlantGate } from "@/lib/plant-context";
 import { AppHeader } from "@/components/AppHeader";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/terminate/$lockerId")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: TerminatePage,
+  component: () => (<PlantGate><TerminatePage /></PlantGate>),
 });
 
 function TerminatePage() {

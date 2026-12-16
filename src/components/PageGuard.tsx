@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { usePermissions, type AppPermission } from "@/lib/permissions";
 import { AppHeader } from "@/components/AppHeader";
+import { PlantGate } from "@/lib/plant-context";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ShieldAlert } from "lucide-react";
 
@@ -36,5 +37,5 @@ export function PageGuard({ permission, children }: { permission: AppPermission 
     );
   }
 
-  return <>{children}</>;
+  return <PlantGate>{children}</PlantGate>;
 }

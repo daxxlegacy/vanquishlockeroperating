@@ -8,6 +8,7 @@
 // LIST views; single-row flows (LockerDetail, Terminate, Swap, Transfer) are
 // unchanged and notify list views through row-events.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isOtherPlantRow, plantKey } from "@/lib/plant";
 import { supabase } from "@/integrations/supabase/client";
 import { subscribeRowsChanged } from "@/lib/row-events";
 import { subscribeLockerPatches } from "@/lib/lockers-cache";
@@ -169,7 +170,7 @@ function maskNid(row: Locker): Locker {
 function writeLastPage(key: string, result: LockersPageResult) {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(LAST_PAGE_KEY, JSON.stringify({
+    localStorage.setItem(plantKey(LAST_PAGE_KEY), JSON.stringify({
       key, at: Date.now(), result: { ...result, rows: result.rows.map(maskNid) },
     }));
   } catch { /* quota — ignore */ }
@@ -178,7 +179,7 @@ function writeLastPage(key: string, result: LockersPageResult) {
 function readLastPage(key: string): LockersPageResult | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = localStorage.getItem(LAST_PAGE_KEY);
+    const raw = localStorage.getItem(plantKey(LAST_PAGE_KEY));
     if (!raw) return null;
     const p = JSON.parse(raw) as { key: string; at: number; result: LockersPageResult };
     if (p.key !== key || Date.now() - p.at > 10 * 60 * 1000) return null;
@@ -229,6 +230,7 @@ export function useLockersPage(q: LockersQuery, pageSize = PAGE_SIZE) {
     const channel = supabase
       .channel(`lockers-page-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "lockers" }, (payload) => {
+        if (isOtherPlantRow(payload.new)) return;
         const id = (payload.new as { id?: string })?.id ?? (payload.old as { id?: string })?.id;
         if (id && rowsRef.current.some((r) => r.id === id)) void load(false);
         else setStale(true);

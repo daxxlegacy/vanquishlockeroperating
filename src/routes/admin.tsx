@@ -7,6 +7,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { PlantGate, usePlant } from "@/lib/plant-context";
 import { AppHeader } from "@/components/AppHeader";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,7 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { createUserAccount, deleteUserAccount } from "@/lib/admin-invite.functions";
 import { createBackup, restoreBackup } from "@/lib/backup.functions";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type AppPermission, PERMISSION_LABELS, PAGE_PERMISSIONS, ACTION_PERMISSIONS } from "@/lib/permissions";
 
 export const Route = createFileRoute("/admin")({
@@ -37,12 +39,13 @@ export const Route = createFileRoute("/admin")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  component: AdminPage,
+  component: () => (<PlantGate><AdminPage /></PlantGate>),
 });
 
 type Profile = { id: string; email: string | null; full_name: string | null };
 type RoleRow = { user_id: string; role: "admin" | "viewer" };
 type PermRow = { user_id: string; permission: AppPermission };
+type SiteRow = { id: string; code: string; name: string };
 
 type CategoryKey = "pages" | "actions";
 const CATEGORIES: { key: CategoryKey; label: string; perms: AppPermission[] }[] = [
@@ -168,6 +171,47 @@ function StatCard({
   return <Link to={to}>{inner}</Link>;
 }
 
+/** "Plant" control of a user: one assigned plant for non-admins, the plants an admin may open for admins. */
+function UserPlantControl({ userId, label, isAdminUser, sites, assigned, granted, disabled, lockedSiteId, onAssign, onToggle }: {
+  userId: string; label: string; isAdminUser: boolean; sites: SiteRow[];
+  assigned: string | null; granted: Set<string> | undefined; disabled: boolean;
+  /** Plant the signed-in admin is working in; they cannot remove their own access to it. */
+  lockedSiteId: string | null;
+  onAssign: (uid: string, siteId: string) => void; onToggle: (uid: string, siteId: string, on: boolean) => void;
+}) {
+  if (isAdminUser) {
+    return (
+      <div className="flex items-center gap-2 rounded-md border px-2 py-1" role="group" aria-label={`Plants ${label} can open`}>
+        <span className="text-xs text-muted-foreground">Plant</span>
+        {sites.map((s) => (
+          <label key={s.id} className="flex items-center gap-1 text-xs" title={s.name}>
+            <Checkbox
+              checked={granted?.has(s.id) ?? false}
+              disabled={disabled || s.id === lockedSiteId}
+              onCheckedChange={(v) => onToggle(userId, s.id, v === true)}
+              aria-label={`${s.name} for ${label}`}
+            />
+            {s.code}
+          </label>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-xs text-muted-foreground">Plant</span>
+      <Select value={assigned ?? ""} onValueChange={(v) => { if (v !== assigned) onAssign(userId, v); }} disabled={disabled}>
+        <SelectTrigger className="h-8 w-[210px]" aria-label={`Plant for ${label}`}>
+          <SelectValue placeholder="Not assigned" />
+        </SelectTrigger>
+        <SelectContent>
+          {sites.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 function AdminPage() {
   const { user, role, loading } = useAuth();
   const navigate = useNavigate();
@@ -184,6 +228,14 @@ function AdminPage() {
   const [creating, setCreating] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const createUser = useServerFn(createUserAccount);
+  const { plant } = usePlant();
+  const [sites, setSites] = useState<SiteRow[]>([]);
+  // Assigned plant per user (the only plant a non-admin can use).
+  const [assignedPlant, setAssignedPlant] = useState<Map<string, string>>(new Map());
+  // Plants each admin may open.
+  const [adminPlants, setAdminPlants] = useState<Map<string, Set<string>>>(new Map());
+  const [newPlantId, setNewPlantId] = useState<string | null>(null);
+  const createPlantId = newPlantId ?? plant?.id ?? null;
   const [sections, toggleSection] = useSectionState();
   const [historyLockerId, setHistoryLockerId] = useState<string | null>(null);
   const [historyExpanded, setHistoryExpanded] = useState(false);
@@ -205,6 +257,7 @@ function AdminPage() {
           password: newPassword,
           fullName: newName.trim() || undefined,
           role: newRole,
+          ...(createPlantId ? { siteId: createPlantId } : {}),
         },
       });
       toast.success(`Account created for ${newEmail}`);
@@ -240,13 +293,13 @@ function AdminPage() {
   const downloadBackup = async (kind: "data" | "system" | "full") => {
     setBackupBusy(kind);
     try {
-      const result = await runBackup({ data: { kind } });
+      const result = await runBackup({ data: { kind, ...(plant ? { siteId: plant.id } : {}) } });
       const blob = new Blob([JSON.stringify(result, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       a.href = url;
-      a.download = `lockerops-backup-${kind}-${stamp}.json`;
+      a.download = `lockerops-backup-${kind === "system" || !plant ? "" : `${plant.code}-`}${kind}-${stamp}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 200);
       const tableCount = Object.keys(result.tables).length;
@@ -260,13 +313,13 @@ function AdminPage() {
   };
 
   const uploadRestore = async (kind: "data" | "system" | "full", file: File) => {
-    if (!confirm(`Restore ${kind.toUpperCase()} from "${file.name}"? Existing rows with the same id will be overwritten.`)) return;
+    if (!confirm(`Restore ${kind.toUpperCase()} from "${file.name}"${kind === "system" || !plant ? "" : ` into ${plant.name}`}? Existing rows with the same id will be overwritten.`)) return;
     setRestoreBusy(kind);
     try {
       const text = await file.text();
       const parsed = JSON.parse(text) as { kind?: string; tables?: Record<string, unknown[]> };
       if (!parsed.tables || typeof parsed.tables !== "object") throw new Error("Invalid backup file: missing tables");
-      const res = await runRestore({ data: { kind, tables: parsed.tables as Record<string, any[]> } });
+      const res = await runRestore({ data: { kind, tables: parsed.tables as Record<string, any[]>, ...(plant ? { siteId: plant.id } : {}) } });
       const total = Object.values(res.report).reduce((s, n) => s + n, 0);
       toast.success(`Restored ${total} rows across ${Object.keys(res.report).length} tables`);
     } catch (err: any) {
@@ -279,11 +332,23 @@ function AdminPage() {
   useEffect(() => { if (!loading && !user) navigate({ to: "/auth" }); }, [user, loading, navigate]);
 
   const refresh = async () => {
-    const [p, r, up] = await Promise.all([
+    const [p, r, up, st, us, as] = await Promise.all([
       supabase.from("profiles").select("id,email,full_name").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id,role"),
       supabase.from("user_permissions").select("user_id,permission"),
+      supabase.from("sites").select("id,code,name").eq("active", true).order("sort_order"),
+      supabase.from("user_sites").select("user_id,site_id"),
+      supabase.from("admin_site_access").select("user_id,site_id"),
     ]);
+    setSites((st.data ?? []) as SiteRow[]);
+    setAssignedPlant(new Map((us.data ?? []).map((row) => [row.user_id, row.site_id])));
+    const am = new Map<string, Set<string>>();
+    for (const row of as.data ?? []) {
+      const set = am.get(row.user_id) ?? new Set<string>();
+      set.add(row.site_id);
+      am.set(row.user_id, set);
+    }
+    setAdminPlants(am);
     setProfiles((p.data ?? []) as Profile[]);
     const rm = new Map<string, "admin" | "viewer">();
     for (const row of (r.data ?? []) as RoleRow[]) rm.set(row.user_id, row.role);
@@ -316,8 +381,37 @@ function AdminPage() {
 
   useEffect(() => { if (isAdmin) { refresh(); refreshOverview(); } }, [isAdmin]);
 
+  const assignPlant = async (uid: string, siteId: string) => {
+    setBusy(true);
+    const { error } = await supabase.from("user_sites").upsert(
+      { user_id: uid, site_id: siteId, assigned_by: user?.id ?? null, updated_at: new Date().toISOString() },
+      { onConflict: "user_id" },
+    );
+    if (error) toast.error(error.message); else toast.success("Plant updated");
+    await refresh();
+    setBusy(false);
+  };
+
+  const toggleAdminPlant = async (uid: string, siteId: string, on: boolean) => {
+    setBusy(true);
+    const { error } = on
+      ? await supabase.from("admin_site_access").insert({ user_id: uid, site_id: siteId, granted_by: user?.id ?? null })
+      : await supabase.from("admin_site_access").delete().eq("user_id", uid).eq("site_id", siteId);
+    if (error && !error.message.includes("duplicate")) toast.error(error.message); else toast.success("Plant access updated");
+    await refresh();
+    setBusy(false);
+  };
+
   const setRole = async (uid: string, newRole: "admin" | "viewer") => {
     setBusy(true);
+    // A person approved without a plant would see nothing, so they start in the plant in use.
+    if (!assignedPlant.has(uid) && plant) {
+      const { error: plantError } = await supabase.from("user_sites").upsert(
+        { user_id: uid, site_id: plant.id, assigned_by: user?.id ?? null },
+        { onConflict: "user_id" },
+      );
+      if (plantError) { toast.error(plantError.message); setBusy(false); return; }
+    }
     await supabase.from("user_roles").delete().eq("user_id", uid).neq("role", newRole);
     const { error } = await supabase.from("user_roles").upsert({ user_id: uid, role: newRole });
     if (error) toast.error(error.message); else toast.success("Role updated");
@@ -472,6 +566,15 @@ function AdminPage() {
                                 onClick={() => setNewRole("admin")} disabled={creating}>Admin</Button>
                       </div>
                     </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground block mb-1">Plant</label>
+                      <Select value={createPlantId ?? ""} onValueChange={setNewPlantId} disabled={creating}>
+                        <SelectTrigger aria-label="Plant for the new account"><SelectValue placeholder="Choose a plant" /></SelectTrigger>
+                        <SelectContent>
+                          {sites.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <div className="sm:col-span-2">
                       <Button type="submit" disabled={creating}>
                         {creating ? "Creating…" : "Create account"}
@@ -494,8 +597,11 @@ function AdminPage() {
                               <div className="font-semibold">{p.full_name ?? "—"}</div>
                               <div className="text-sm text-muted-foreground">{p.email}</div>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <Badge variant="outline" className="border-warning text-warning">Pending</Badge>
+                              <UserPlantControl userId={p.id} label={p.email ?? "this user"} isAdminUser={false} sites={sites}
+                                assigned={assignedPlant.get(p.id) ?? plant?.id ?? null} granted={undefined} disabled={busy}
+                                lockedSiteId={null} onAssign={assignPlant} onToggle={toggleAdminPlant} />
                               <Button size="sm" disabled={busy} onClick={() => setRole(p.id, "viewer")}>
                                 Approve as Viewer
                               </Button>
@@ -531,7 +637,10 @@ function AdminPage() {
                               <div className="font-semibold">{p.full_name ?? "—"}</div>
                               <div className="text-sm text-muted-foreground">{p.email}</div>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center justify-end gap-2">
+                              <UserPlantControl userId={p.id} label={p.email ?? p.full_name ?? "this user"} isAdminUser={r === "admin"} sites={sites}
+                                assigned={assignedPlant.get(p.id) ?? null} granted={adminPlants.get(p.id)} disabled={busy}
+                                lockedSiteId={isSelf ? plant?.id ?? null : null} onAssign={assignPlant} onToggle={toggleAdminPlant} />
                               <Badge variant={r === "admin" ? "default" : "outline"} className="gap-1">
                                 <Shield className="h-3 w-3" />{r}
                               </Badge>
@@ -632,7 +741,7 @@ function AdminPage() {
                   <p className="text-xs text-muted-foreground mb-4">
                     <strong>Data</strong> = lockers, occupancy, terminations, audits, uploads.{" "}
                     <strong>System</strong> = users, roles, permissions. <strong>Full</strong> = both.
-                    Restore upserts rows by id.
+                    Restore upserts rows by id. Data backups cover {plant?.name ?? "the plant in use"} only and can only be restored into the same plant.
                   </p>
                   <div className="grid gap-3 sm:grid-cols-3">
                     {(["data", "system", "full"] as const).map((kind) => (

@@ -1,5 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { usePublicPlantParams } from "@/lib/public-plant";
+import { isKnownPublicPlantParam, publicPlantCode } from "@/lib/plant";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,8 +32,10 @@ const searchSchema = z.object({
   b: z.string().optional(),
 });
 
-export const Route = createFileRoute("/ticket")({
+export const Route = createFileRoute("/{-$plant}/ticket")({
   validateSearch: (s) => searchSchema.parse(s),
+  // Only the plants with their own public address are served here; anything else is not a page.
+  beforeLoad: ({ params }) => { if (!isKnownPublicPlantParam(params.plant)) throw notFound(); },
   head: () => ({
     meta: [
       { property: "og:title", content: "Check ticket status" },
@@ -77,6 +81,7 @@ type BadgeTicketSummary = {
 };
 
 function TicketPage() {
+  const plantParams = usePublicPlantParams();
   const [lang] = useLang();
   const tt = i18n[lang].ticket;
   const { t: qt, b: qb } = Route.useSearch();
@@ -108,6 +113,7 @@ function TicketPage() {
           ticket_number: ticketNumber,
           badge_number: badgeNumber,
           message: opts?.message,
+          site: publicPlantCode(),
         },
       });
       if (err || !res || (res as { error?: string }).error) {
@@ -138,7 +144,7 @@ function TicketPage() {
     setResults(null);
     try {
       const { data: res, error: err } = await supabase.functions.invoke("support-ticket", {
-        body: { action: "list_by_badge", badge_number: b },
+        body: { action: "list_by_badge", badge_number: b, site: publicPlantCode() },
       });
       if (err || !res || (res as { error?: string }).error) {
         setListError((res as { error?: string } | null)?.error ?? err?.message ?? tt.noneFound);
@@ -183,7 +189,7 @@ function TicketPage() {
     const iv = setInterval(async () => {
       try {
         const { data: res } = await supabase.functions.invoke("support-ticket", {
-          body: { action: "lookup", ticket_number: tk, badge_number: bd },
+          body: { action: "lookup", ticket_number: tk, badge_number: bd, site: publicPlantCode() },
         });
         const fresh = (res as { ticket?: TicketData } | null)?.ticket;
         if (!fresh) return;
@@ -250,7 +256,7 @@ function TicketPage() {
     <div className="min-h-screen bg-background px-4 py-10">
       <div className="w-full max-w-2xl mx-auto space-y-4">
         <div className="flex items-center justify-between">
-          <Link to="/find-locker" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <Link to="/{-$plant}/find-locker" params={plantParams} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" /> Back to Locker Inquiry
           </Link>
         </div>

@@ -213,6 +213,7 @@ function MapPage() {
         {role === "admin" && (
           <MapLayoutUploader
             hasOverride={hasOverride}
+            isEmpty={sheetNames.length === 0}
             onUpload={handleUploadLayout}
             onReset={handleResetLayout}
           />
@@ -434,10 +435,13 @@ const SheetGrid = memo(function SheetGrid({
 
 function MapLayoutUploader({
   hasOverride,
+  isEmpty,
   onUpload,
   onReset,
 }: {
   hasOverride: boolean;
+  /** No layout at all yet, as in a plant that has not uploaded its map. */
+  isEmpty: boolean;
   onUpload: (file: File) => void;
   onReset: () => void;
 }) {
@@ -449,7 +453,9 @@ function MapLayoutUploader({
         <div className="text-xs text-muted-foreground">
           {hasOverride
             ? "Using a custom layout uploaded for this browser."
-            : "Using the built-in default layout. Upload an Excel/CSV file to auto-generate a new layout from its sheet cells."}
+            : isEmpty
+              ? "This plant has no map layout yet. Upload an Excel/CSV file to generate one from its sheet cells."
+              : "Using the built-in default layout. Upload an Excel/CSV file to auto-generate a new layout from its sheet cells."}
         </div>
       </div>
       <input

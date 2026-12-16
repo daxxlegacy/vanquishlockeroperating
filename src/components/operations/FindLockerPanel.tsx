@@ -1,6 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 // Admin panel: shows a QR code linking to /find-locker plus recent lookup attempts.
 import { useEffect, useMemo, useRef } from "react";
+import { plantPathPrefix } from "@/lib/plant";
 import QRCode from "qrcode";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { LookupAttemptsCard } from "./LookupAttemptsCard";
 export function FindLockerPanel() {
   const url = useMemo(() => {
     if (typeof window === "undefined") return "";
-    return `${window.location.origin}/find-locker`;
+    return `${window.location.origin}${plantPathPrefix()}/find-locker`;
   }, []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 

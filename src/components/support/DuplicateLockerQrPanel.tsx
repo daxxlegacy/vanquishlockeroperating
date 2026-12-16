@@ -3,6 +3,7 @@
 // Points at /locker-identity-update?type=multiple_locker&source=duplicate_notice
 // so approval releases the non-selected lockers to 'repair' (not 'empty').
 import { useEffect, useMemo, useRef, useState } from "react";
+import { plantPathPrefix } from "@/lib/plant";
 import QRCode from "qrcode";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ type Claim = {
 export function DuplicateLockerQrPanel() {
   const url = useMemo(() => {
     if (typeof window === "undefined") return "";
-    return `${window.location.origin}/locker-identity-update?type=multiple_locker&source=duplicate_notice`;
+    return `${window.location.origin}${plantPathPrefix()}/locker-identity-update?type=multiple_locker&source=duplicate_notice`;
   }, []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [rows, setRows] = useState<Claim[] | null>(null);

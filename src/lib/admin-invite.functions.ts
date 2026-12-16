@@ -9,6 +9,8 @@ const CreateUserSchema = z.object({
   password: z.string().min(8).max(128),
   fullName: z.string().trim().max(120).optional(),
   role: z.enum(["admin", "viewer"]).default("viewer"),
+  /** Plant the new account is assigned to; admins also get access to it. */
+  siteId: z.string().uuid().optional(),
 });
 
 const DeleteUserSchema = z.object({
@@ -45,6 +47,15 @@ export const createUserAccount = createServerFn({ method: "POST" })
       { id: newUserId, email: data.email, full_name: data.fullName ?? null },
       { onConflict: "id" }
     );
+
+    // The plant goes in before the role: becoming an admin copies the assigned plant into admin access.
+    if (data.siteId) {
+      const { error: plantErr } = await supabaseAdmin.from("user_sites").upsert(
+        { user_id: newUserId, site_id: data.siteId, assigned_by: context.userId },
+        { onConflict: "user_id" },
+      );
+      if (plantErr) throw new Error(plantErr.message);
+    }
 
     await supabaseAdmin.from("user_roles").delete().eq("user_id", newUserId);
     const { error: insertErr } = await supabaseAdmin

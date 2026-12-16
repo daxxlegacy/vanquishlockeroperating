@@ -1,5 +1,6 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { isKnownPublicPlantParam, publicPlantCode } from "@/lib/plant";
 import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +13,9 @@ import { HelpMenu } from "@/components/support/HelpMenu";
 import { SupportRequestForm } from "@/components/support/SupportRequestForm";
 import { t, useLang, type Lang } from "@/lib/i18n-find-locker";
 
-export const Route = createFileRoute("/find-locker")({
+export const Route = createFileRoute("/{-$plant}/find-locker")({
+  // Only the plants with their own public address are served here; anything else is not a page.
+  beforeLoad: ({ params }) => { if (!isKnownPublicPlantParam(params.plant)) throw notFound(); },
   head: () => ({
     meta: [
       { property: "og:title", content: "Locker Inquiry" },
@@ -66,6 +69,7 @@ function LockerInquiryPage() {
       const { data, error } = await supabase.functions.invoke("locker-lookup", {
         body: {
           badge_number: badgeNumber.trim(),
+          site: publicPlantCode(),
         },
       });
 

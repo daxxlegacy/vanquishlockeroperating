@@ -33,6 +33,7 @@ Deno.serve(async (req) => {
   const action = String(body.action ?? "lookup");
   const ticket = String(body.ticket_number ?? "").trim();
   const badge = String(body.badge_number ?? "").trim();
+  const site_code = String(body.site ?? "P1");
 
   // Alternate lookup: list all tickets for a badge, rate-limited per IP.
   if (action === "list_by_badge") {
@@ -53,9 +54,12 @@ Deno.serve(async (req) => {
       return json({ error: "Too many attempts, try again later" }, 429);
     }
 
+    const { data: site_id, error: siteErr } = await supabase.rpc("site_id_from_code", { _code: site_code });
+    if (siteErr || !site_id) return json({ error: "No matching record found" }, 404);
     const { data: rows, error: lErr } = await supabase
       .from("support_requests")
       .select("ticket_number, request_type, status, created_at")
+      .eq("site_id", site_id)
       .ilike("badge_number", badge)
       .order("created_at", { ascending: false })
       .limit(50);
@@ -65,7 +69,7 @@ Deno.serve(async (req) => {
     }
     const list = rows ?? [];
     await supabase.from("locker_lookup_attempts").insert({
-      ip_address: ip, locker_number: null, success: list.length > 0,
+      ip_address: ip, locker_number: null, success: list.length > 0, site_id,
     });
     if (list.length === 0) return json({ error: "No matching record found" }, 404);
     return json({ tickets: list });
@@ -78,6 +82,7 @@ Deno.serve(async (req) => {
   const { data: ownData, error: ownErr } = await supabase.rpc("get_support_ticket_public", {
     _ticket: ticket,
     _badge: badge,
+    _site_code: site_code,
   });
   if (ownErr) {
     console.error("lookup failed:", ownErr.message);
@@ -112,6 +117,7 @@ Deno.serve(async (req) => {
       _ticket: ticket,
       _badge: badge,
       _message: message,
+      _site_code: site_code,
     });
     if (rErr) {
       const m = (rErr.message || "").toLowerCase();
@@ -124,6 +130,7 @@ Deno.serve(async (req) => {
   const { data, error } = await supabase.rpc("get_support_ticket_public", {
     _ticket: ticket,
     _badge: badge,
+    _site_code: site_code,
   });
   if (error) {
     console.error("lookup failed:", error.message);

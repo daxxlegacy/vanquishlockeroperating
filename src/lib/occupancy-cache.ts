@@ -3,6 +3,7 @@
 // cache and realtime patching. Makes switching between Full/Staff/Shoe tabs
 // and re-visiting the Occupancy page instant.
 import { useEffect, useState } from "react";
+import { isOtherPlantRow, plantKey } from "@/lib/plant";
 import { supabase } from "@/integrations/supabase/client";
 
 export type OccCategory = "main" | "staff" | "shoe" | "hr";
@@ -73,7 +74,7 @@ function maskNidRow(r: OccupancyRow): OccupancyRow {
 function writeStorage(cat: OccCategory, data: OccupancyRow[]) {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_PREFIX + cat, JSON.stringify({ ts: Date.now(), data: data.map(maskNidRow) }));
+    localStorage.setItem(plantKey(STORAGE_PREFIX) + cat, JSON.stringify({ ts: Date.now(), data: data.map(maskNidRow) }));
   } catch { /* ignore quota */ }
 }
 
@@ -81,11 +82,11 @@ function clearStorage(cat?: OccCategory) {
   if (typeof window === "undefined") return;
   try {
     if (cat) {
-      localStorage.removeItem(STORAGE_PREFIX + cat);
+      localStorage.removeItem(plantKey(STORAGE_PREFIX) + cat);
       return;
     }
     for (const c of ["main", "staff", "shoe", "hr"] as OccCategory[]) {
-      localStorage.removeItem(STORAGE_PREFIX + c);
+      localStorage.removeItem(plantKey(STORAGE_PREFIX) + c);
     }
   } catch { /* ignore storage errors */ }
 }
@@ -93,7 +94,7 @@ function clearStorage(cat?: OccCategory) {
 function readStorage(cat: OccCategory): OccupancyRow[] | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = localStorage.getItem(STORAGE_PREFIX + cat);
+    const raw = localStorage.getItem(plantKey(STORAGE_PREFIX) + cat);
     if (!raw) return null;
     const p = JSON.parse(raw) as { ts: number; data: OccupancyRow[] };
     if (!p || typeof p.ts !== "number" || !Array.isArray(p.data)) return null;
@@ -226,6 +227,7 @@ function ensureChannel() {
   channel = supabase
     .channel("occupancy-shared-cache")
     .on("postgres_changes", { event: "*", schema: "public", table: "locker_occupancy" }, (payload) => {
+      if (isOtherPlantRow(payload.new)) return;
       const cat = ((payload.new as { category?: OccCategory })?.category
         ?? (payload.old as { category?: OccCategory })?.category) as OccCategory | undefined;
       if (cat && states[cat].data) scheduleRefresh(cat);

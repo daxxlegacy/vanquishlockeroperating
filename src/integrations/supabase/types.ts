@@ -1774,6 +1774,7 @@ export type Database = {
       }
       can_view_national_id: { Args: { _user_id: string }; Returns: boolean }
       count_occupancy_drift: { Args: { _site_id?: string }; Returns: Json }
+      current_site_id: { Args: Record<PropertyKey, never>; Returns: string }
       default_site_id: { Args: Record<PropertyKey, never>; Returns: string }
       delete_terminated_occupancy_rows: {
         Args: { ids: string[] }
@@ -1820,6 +1821,7 @@ export type Database = {
         Args: { _locker_number: string; _site_id?: string }
         Returns: Json
       }
+      granted_site_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       has_permission: {
         Args: {
           _permission: Database["public"]["Enums"]["app_permission"]
@@ -1892,6 +1894,7 @@ export type Database = {
       mask_locker_change_nid: { Args: { v: string }; Returns: string }
       mask_national_id: { Args: { _nid: string }; Returns: string }
       occupancy_facets: { Args: { _site_id?: string }; Returns: Json }
+      request_site_id: { Args: Record<PropertyKey, never>; Returns: string }
       resolve_site: { Args: { _site_id?: string }; Returns: string }
       reveal_national_id: {
         Args: { _record_id: string; _table_name: string }

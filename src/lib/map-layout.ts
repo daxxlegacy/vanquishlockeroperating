@@ -1,5 +1,6 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { getXLSX } from "@/lib/xlsx-lazy";
+import { currentPlantCode, plantKey } from "@/lib/plant";
 import defaultLayoutData from "@/data/locker-map-layout.json";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -10,15 +11,18 @@ export type SheetLayout = {
 };
 export type MapLayout = Record<string, SheetLayout>;
 
-const ROW_ID = "current";
+// One saved layout per plant. The original plant keeps the row id it always had.
+const DEFAULT_LAYOUT = defaultLayoutData as MapLayout;
+const rowId = () => plantKey("current");
+// Only the original plant ships with a built-in layout; other plants start empty.
+const defaultLayout = (): MapLayout => (currentPlantCode() === "P1" ? DEFAULT_LAYOUT : {});
 const EVT = "map-layout-changed";
 
-const DEFAULT_LAYOUT = defaultLayoutData as MapLayout;
 
 // In-memory cache so the existing sync getLayout()/hasLayoutOverride()
 // API still works for component initial render. Hydrated from Supabase on
 // first import and kept in sync via realtime + manual fetches.
-let cachedLayout: MapLayout = DEFAULT_LAYOUT;
+let cachedLayout: MapLayout = defaultLayout();
 let cachedHasOverride = false;
 let hydrated = false;
 let hydratePromise: Promise<void> | null = null;
@@ -35,7 +39,7 @@ function applyRow(row: { layout: unknown } | null) {
     cachedLayout = row.layout as MapLayout;
     cachedHasOverride = true;
   } else {
-    cachedLayout = DEFAULT_LAYOUT;
+    cachedLayout = defaultLayout();
     cachedHasOverride = false;
   }
   emit();
@@ -45,7 +49,7 @@ async function fetchLayoutOnce() {
   const { data, error } = await supabase
     .from("map_layouts")
     .select("layout")
-    .eq("id", ROW_ID)
+    .eq("id", rowId())
     .maybeSingle();
   if (error) {
     // Leave defaults in place; surface error to console only.
@@ -81,13 +85,14 @@ function startRealtime() {
 }
 
 export function getDefaultLayout(): MapLayout {
-  return DEFAULT_LAYOUT;
+  return defaultLayout();
 }
 
 export function getLayout(): MapLayout {
   // Kick off hydration lazily; consumers re-render via onLayoutChange.
   if (!hydrated && typeof window !== "undefined") {
     hydrated = true;
+    if (!cachedHasOverride) cachedLayout = defaultLayout();
     hydratePromise = fetchLayoutOnce();
     startRealtime();
   }
@@ -109,7 +114,7 @@ export async function saveLayout(layout: MapLayout): Promise<void> {
   const updated_by = auth.user?.id ?? null;
   const { error } = await supabase
     .from("map_layouts")
-    .upsert([{ id: ROW_ID, layout: layout as never, updated_by }], { onConflict: "id" });
+    .upsert([{ id: rowId(), layout: layout as never, updated_by }], { onConflict: "id" });
   if (error) throw new Error(error.message);
   cachedLayout = layout;
   cachedHasOverride = true;
@@ -117,9 +122,9 @@ export async function saveLayout(layout: MapLayout): Promise<void> {
 }
 
 export async function clearLayoutOverride(): Promise<void> {
-  const { error } = await supabase.from("map_layouts").delete().eq("id", ROW_ID);
+  const { error } = await supabase.from("map_layouts").delete().eq("id", rowId());
   if (error) throw new Error(error.message);
-  cachedLayout = DEFAULT_LAYOUT;
+  cachedLayout = defaultLayout();
   cachedHasOverride = false;
   emit();
 }

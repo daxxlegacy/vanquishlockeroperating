@@ -3,6 +3,8 @@
 // the most recent upload. Used by the map and lockers table to surface a
 // visual warning on the affected cells/rows.
 
+import { plantKey } from "@/lib/plant";
+
 const KEY = "lockerops.batch_intake_warnings";
 
 export interface BatchIntakeWarningStore {
@@ -20,7 +22,7 @@ export function saveBatchIntakeWarnings(lockerNumbers: string[], filename: strin
       filename,
       at: new Date().toISOString(),
     };
-    window.localStorage.setItem(KEY, JSON.stringify(payload));
+    window.localStorage.setItem(plantKey(KEY), JSON.stringify(payload));
     window.dispatchEvent(new Event("batch-intake-warnings-changed"));
   } catch {
     // ignore
@@ -30,7 +32,7 @@ export function saveBatchIntakeWarnings(lockerNumbers: string[], filename: strin
 export function readBatchIntakeWarnings(): BatchIntakeWarningStore | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(plantKey(KEY));
     if (!raw) return null;
     return JSON.parse(raw) as BatchIntakeWarningStore;
   } catch {
@@ -41,7 +43,7 @@ export function readBatchIntakeWarnings(): BatchIntakeWarningStore | null {
 export function clearBatchIntakeWarnings() {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem(plantKey(KEY));
     window.dispatchEvent(new Event("batch-intake-warnings-changed"));
   } catch {
     // ignore

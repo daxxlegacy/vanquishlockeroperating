@@ -13,18 +13,19 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuditRouteImport } from './routes/audit'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as FindLockerRouteImport } from './routes/find-locker'
-import { Route as LockerIdentityUpdateRouteImport } from './routes/locker-identity-update'
 import { Route as LockersRouteImport } from './routes/lockers'
 import { Route as OccupancyRouteImport } from './routes/occupancy'
 import { Route as ReconcileRouteImport } from './routes/reconcile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SelectPlantRouteImport } from './routes/select-plant'
 import { Route as SpareKeysRouteImport } from './routes/spare-keys'
 import { Route as SupportRequestsRouteImport } from './routes/support-requests'
 import { Route as TerminationsRouteImport } from './routes/terminations'
-import { Route as TicketRouteImport } from './routes/ticket'
 import { Route as UploadRouteImport } from './routes/upload'
 import { Route as TerminateLockerIdRouteImport } from './routes/terminate.$lockerId'
+import { Route as Char123PlantChar125FindLockerRouteImport } from './routes/{-$plant}.find-locker'
+import { Route as Char123PlantChar125LockerIdentityUpdateRouteImport } from './routes/{-$plant}.locker-identity-update'
+import { Route as Char123PlantChar125TicketRouteImport } from './routes/{-$plant}.ticket'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -44,16 +45,6 @@ const AuditRoute = AuditRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FindLockerRoute = FindLockerRouteImport.update({
-  id: '/find-locker',
-  path: '/find-locker',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LockerIdentityUpdateRoute = LockerIdentityUpdateRouteImport.update({
-  id: '/locker-identity-update',
-  path: '/locker-identity-update',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LockersRoute = LockersRouteImport.update({
@@ -76,6 +67,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SelectPlantRoute = SelectPlantRouteImport.update({
+  id: '/select-plant',
+  path: '/select-plant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SpareKeysRoute = SpareKeysRouteImport.update({
   id: '/spare-keys',
   path: '/spare-keys',
@@ -91,11 +87,6 @@ const TerminationsRoute = TerminationsRouteImport.update({
   path: '/terminations',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TicketRoute = TicketRouteImport.update({
-  id: '/ticket',
-  path: '/ticket',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const UploadRoute = UploadRouteImport.update({
   id: '/upload',
   path: '/upload',
@@ -106,42 +97,62 @@ const TerminateLockerIdRoute = TerminateLockerIdRouteImport.update({
   path: '/terminate/$lockerId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char123PlantChar125FindLockerRoute =
+  Char123PlantChar125FindLockerRouteImport.update({
+    id: '/{-$plant}/find-locker',
+    path: '/{-$plant}/find-locker',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const Char123PlantChar125LockerIdentityUpdateRoute =
+  Char123PlantChar125LockerIdentityUpdateRouteImport.update({
+    id: '/{-$plant}/locker-identity-update',
+    path: '/{-$plant}/locker-identity-update',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const Char123PlantChar125TicketRoute =
+  Char123PlantChar125TicketRouteImport.update({
+    id: '/{-$plant}/ticket',
+    path: '/{-$plant}/ticket',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/audit': typeof AuditRoute
   '/auth': typeof AuthRoute
-  '/find-locker': typeof FindLockerRoute
-  '/locker-identity-update': typeof LockerIdentityUpdateRoute
   '/lockers': typeof LockersRoute
   '/occupancy': typeof OccupancyRoute
   '/reconcile': typeof ReconcileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/select-plant': typeof SelectPlantRoute
   '/spare-keys': typeof SpareKeysRoute
   '/support-requests': typeof SupportRequestsRoute
   '/terminations': typeof TerminationsRoute
-  '/ticket': typeof TicketRoute
   '/upload': typeof UploadRoute
   '/terminate/$lockerId': typeof TerminateLockerIdRoute
+  '/{-$plant}/find-locker': typeof Char123PlantChar125FindLockerRoute
+  '/{-$plant}/locker-identity-update': typeof Char123PlantChar125LockerIdentityUpdateRoute
+  '/{-$plant}/ticket': typeof Char123PlantChar125TicketRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/audit': typeof AuditRoute
   '/auth': typeof AuthRoute
-  '/find-locker': typeof FindLockerRoute
-  '/locker-identity-update': typeof LockerIdentityUpdateRoute
   '/lockers': typeof LockersRoute
   '/occupancy': typeof OccupancyRoute
   '/reconcile': typeof ReconcileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/select-plant': typeof SelectPlantRoute
   '/spare-keys': typeof SpareKeysRoute
   '/support-requests': typeof SupportRequestsRoute
   '/terminations': typeof TerminationsRoute
-  '/ticket': typeof TicketRoute
   '/upload': typeof UploadRoute
   '/terminate/$lockerId': typeof TerminateLockerIdRoute
+  '/{-$plant}/find-locker': typeof Char123PlantChar125FindLockerRoute
+  '/{-$plant}/locker-identity-update': typeof Char123PlantChar125LockerIdentityUpdateRoute
+  '/{-$plant}/ticket': typeof Char123PlantChar125TicketRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -149,18 +160,19 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/audit': typeof AuditRoute
   '/auth': typeof AuthRoute
-  '/find-locker': typeof FindLockerRoute
-  '/locker-identity-update': typeof LockerIdentityUpdateRoute
   '/lockers': typeof LockersRoute
   '/occupancy': typeof OccupancyRoute
   '/reconcile': typeof ReconcileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/select-plant': typeof SelectPlantRoute
   '/spare-keys': typeof SpareKeysRoute
   '/support-requests': typeof SupportRequestsRoute
   '/terminations': typeof TerminationsRoute
-  '/ticket': typeof TicketRoute
   '/upload': typeof UploadRoute
   '/terminate/$lockerId': typeof TerminateLockerIdRoute
+  '/{-$plant}/find-locker': typeof Char123PlantChar125FindLockerRoute
+  '/{-$plant}/locker-identity-update': typeof Char123PlantChar125LockerIdentityUpdateRoute
+  '/{-$plant}/ticket': typeof Char123PlantChar125TicketRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -169,54 +181,57 @@ export interface FileRouteTypes {
     | '/admin'
     | '/audit'
     | '/auth'
-    | '/find-locker'
-    | '/locker-identity-update'
     | '/lockers'
     | '/occupancy'
     | '/reconcile'
     | '/reset-password'
+    | '/select-plant'
     | '/spare-keys'
     | '/support-requests'
     | '/terminations'
-    | '/ticket'
     | '/upload'
     | '/terminate/$lockerId'
+    | '/{-$plant}/find-locker'
+    | '/{-$plant}/locker-identity-update'
+    | '/{-$plant}/ticket'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
     | '/audit'
     | '/auth'
-    | '/find-locker'
-    | '/locker-identity-update'
     | '/lockers'
     | '/occupancy'
     | '/reconcile'
     | '/reset-password'
+    | '/select-plant'
     | '/spare-keys'
     | '/support-requests'
     | '/terminations'
-    | '/ticket'
     | '/upload'
     | '/terminate/$lockerId'
+    | '/{-$plant}/find-locker'
+    | '/{-$plant}/locker-identity-update'
+    | '/{-$plant}/ticket'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/audit'
     | '/auth'
-    | '/find-locker'
-    | '/locker-identity-update'
     | '/lockers'
     | '/occupancy'
     | '/reconcile'
     | '/reset-password'
+    | '/select-plant'
     | '/spare-keys'
     | '/support-requests'
     | '/terminations'
-    | '/ticket'
     | '/upload'
     | '/terminate/$lockerId'
+    | '/{-$plant}/find-locker'
+    | '/{-$plant}/locker-identity-update'
+    | '/{-$plant}/ticket'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -224,18 +239,19 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuditRoute: typeof AuditRoute
   AuthRoute: typeof AuthRoute
-  FindLockerRoute: typeof FindLockerRoute
-  LockerIdentityUpdateRoute: typeof LockerIdentityUpdateRoute
   LockersRoute: typeof LockersRoute
   OccupancyRoute: typeof OccupancyRoute
   ReconcileRoute: typeof ReconcileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SelectPlantRoute: typeof SelectPlantRoute
   SpareKeysRoute: typeof SpareKeysRoute
   SupportRequestsRoute: typeof SupportRequestsRoute
   TerminationsRoute: typeof TerminationsRoute
-  TicketRoute: typeof TicketRoute
   UploadRoute: typeof UploadRoute
   TerminateLockerIdRoute: typeof TerminateLockerIdRoute
+  Char123PlantChar125FindLockerRoute: typeof Char123PlantChar125FindLockerRoute
+  Char123PlantChar125LockerIdentityUpdateRoute: typeof Char123PlantChar125LockerIdentityUpdateRoute
+  Char123PlantChar125TicketRoute: typeof Char123PlantChar125TicketRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -268,20 +284,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/find-locker': {
-      id: '/find-locker'
-      path: '/find-locker'
-      fullPath: '/find-locker'
-      preLoaderRoute: typeof FindLockerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/locker-identity-update': {
-      id: '/locker-identity-update'
-      path: '/locker-identity-update'
-      fullPath: '/locker-identity-update'
-      preLoaderRoute: typeof LockerIdentityUpdateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/lockers': {
       id: '/lockers'
       path: '/lockers'
@@ -310,6 +312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/select-plant': {
+      id: '/select-plant'
+      path: '/select-plant'
+      fullPath: '/select-plant'
+      preLoaderRoute: typeof SelectPlantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/spare-keys': {
       id: '/spare-keys'
       path: '/spare-keys'
@@ -331,13 +340,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TerminationsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ticket': {
-      id: '/ticket'
-      path: '/ticket'
-      fullPath: '/ticket'
-      preLoaderRoute: typeof TicketRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/upload': {
       id: '/upload'
       path: '/upload'
@@ -352,6 +354,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TerminateLockerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/{-$plant}/find-locker': {
+      id: '/{-$plant}/find-locker'
+      path: '/{-$plant}/find-locker'
+      fullPath: '/{-$plant}/find-locker'
+      preLoaderRoute: typeof Char123PlantChar125FindLockerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/{-$plant}/locker-identity-update': {
+      id: '/{-$plant}/locker-identity-update'
+      path: '/{-$plant}/locker-identity-update'
+      fullPath: '/{-$plant}/locker-identity-update'
+      preLoaderRoute: typeof Char123PlantChar125LockerIdentityUpdateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/{-$plant}/ticket': {
+      id: '/{-$plant}/ticket'
+      path: '/{-$plant}/ticket'
+      fullPath: '/{-$plant}/ticket'
+      preLoaderRoute: typeof Char123PlantChar125TicketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -360,18 +383,20 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuditRoute: AuditRoute,
   AuthRoute: AuthRoute,
-  FindLockerRoute: FindLockerRoute,
-  LockerIdentityUpdateRoute: LockerIdentityUpdateRoute,
   LockersRoute: LockersRoute,
   OccupancyRoute: OccupancyRoute,
   ReconcileRoute: ReconcileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SelectPlantRoute: SelectPlantRoute,
   SpareKeysRoute: SpareKeysRoute,
   SupportRequestsRoute: SupportRequestsRoute,
   TerminationsRoute: TerminationsRoute,
-  TicketRoute: TicketRoute,
   UploadRoute: UploadRoute,
   TerminateLockerIdRoute: TerminateLockerIdRoute,
+  Char123PlantChar125FindLockerRoute: Char123PlantChar125FindLockerRoute,
+  Char123PlantChar125LockerIdentityUpdateRoute:
+    Char123PlantChar125LockerIdentityUpdateRoute,
+  Char123PlantChar125TicketRoute: Char123PlantChar125TicketRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

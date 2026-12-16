@@ -1,6 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth";
+import { PlantProvider } from "@/lib/plant-context";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 
@@ -88,9 +89,11 @@ function CachePrewarm() {
 function RootComponent() {
   return (
     <AuthProvider>
-      <CachePrewarm />
-      <Outlet />
-      <Toaster richColors position="top-right" />
+      <PlantProvider>
+        <CachePrewarm />
+        <Outlet />
+        <Toaster richColors position="top-right" />
+      </PlantProvider>
     </AuthProvider>
   );
 }

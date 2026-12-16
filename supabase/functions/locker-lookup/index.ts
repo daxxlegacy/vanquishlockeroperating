@@ -44,19 +44,22 @@ Deno.serve(async (req) => {
 
   let body: any = {};
   try { body = await req.json(); } catch { /* ignore */ }
+  // Plant the public page belongs to (P1 when the page sends none); unknown plants are refused.
+  const { data: site_id, error: siteErr } = await supabase.rpc("site_id_from_code", { _code: String(body.site ?? "P1") });
+  if (siteErr || !site_id) return json({ error: "No matching record found" }, 404);
   const badge_number = clean(body.badge_number);
   const badge_digits = digitsOnly(badge_number);
   const locker_number = clean(body.locker_number);
   const logAttempt = async (success: boolean, locker_num: string | null, reason: FailureReason | null, matched?: any) => {
     let owner = matched ?? null;
     if (locker_num) {
-      const { data } = await supabase.from('lockers').select('employee_name,badge_number,status').eq('locker_number',locker_num).is('deleted_at',null).maybeSingle();
+      const { data } = await supabase.from('lockers').select('employee_name,badge_number,status').eq('site_id',site_id).eq('locker_number',locker_num).is('deleted_at',null).maybeSingle();
       if (data) owner = data;
     }
     const failure = reason === 'badge_mismatch' && locker_num
       ? !owner ? 'locker_not_found' : owner.status === 'empty' ? 'empty_locker' : reason
       : reason;
-    await supabase.from('locker_lookup_attempts').insert(attemptLog({ip,locker:locker_num,badge:badge_number,success,owner,reason:failure}));
+    await supabase.from('locker_lookup_attempts').insert({ ...attemptLog({ip,locker:locker_num,badge:badge_number,success,owner,reason:failure}), site_id });
   };
 
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
@@ -86,6 +89,7 @@ Deno.serve(async (req) => {
       const { data, error } = await supabase
         .from(table)
         .select("employee_name,badge_number,locker_number,status")
+        .eq("site_id", site_id)
         .range(from, from + pageSize - 1);
       if (error) {
         console.error(`locker lookup ${table} query failed`, error.message);

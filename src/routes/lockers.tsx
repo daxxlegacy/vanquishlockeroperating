@@ -1,5 +1,6 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { plantKey } from "@/lib/plant";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PageGuard } from "@/components/PageGuard";
 import { useEffect, useMemo, useState, memo, useRef } from "react";
@@ -88,7 +89,7 @@ const DEFAULT_LOCKER_FILTERS: LockerFilterState = {
 function readLockerFilters(): LockerFilterState {
   if (typeof window === "undefined") return DEFAULT_LOCKER_FILTERS;
   try {
-    const stored = window.localStorage.getItem(LOCKERS_FILTER_STORAGE_KEY);
+    const stored = window.localStorage.getItem(plantKey(LOCKERS_FILTER_STORAGE_KEY));
     if (!stored) return DEFAULT_LOCKER_FILTERS;
     const parsed = JSON.parse(stored) as Partial<LockerFilterState>;
     return { ...DEFAULT_LOCKER_FILTERS, ...parsed };
@@ -100,7 +101,7 @@ function readLockerFilters(): LockerFilterState {
 function writeLockerFilters(filters: LockerFilterState) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(LOCKERS_FILTER_STORAGE_KEY, JSON.stringify(filters));
+    window.localStorage.setItem(plantKey(LOCKERS_FILTER_STORAGE_KEY), JSON.stringify(filters));
   } catch {
     // Ignore storage failures so filters still work normally for the current session.
   }
@@ -638,6 +639,8 @@ function AddLockerDialog({
   const [keyLock, setKeyLock] = useState("none");
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // A plant with no lockers yet has no locations to pick from, so its first one is typed in.
+  const firstLocation = existingLocations.filter(Boolean).length === 0;
 
   const handleSave = async () => {
     if (saving) return;
@@ -646,7 +649,7 @@ function AddLockerDialog({
       setErrorMessage("Enter a valid locker number, for example 12A or AA01");
       return;
     }
-    if (!existingLocations.includes(location)) {
+    if (firstLocation ? !location.trim() : !existingLocations.includes(location)) {
       setErrorMessage("Location is required");
       return;
     }
@@ -662,7 +665,7 @@ function AddLockerDialog({
         return;
       }
       const { data: inserted, error } = await supabase.from("lockers")
-        .insert(newLockerPayload(normalized, location, keyLock === "none" ? null : keyLock))
+        .insert(newLockerPayload(normalized, location.trim(), keyLock === "none" ? null : keyLock))
         .select("*").single();
       if (error) {
         if (error.code === "23505") {
@@ -692,10 +695,14 @@ function AddLockerDialog({
         </div>
         <div className="space-y-2">
           <Label htmlFor="add-locker-location">Location *</Label>
+          {firstLocation ? (
+            <Input id="add-locker-location" value={location} onChange={(e) => { setLocation(e.target.value); setErrorMessage(null); }} placeholder="Name this plant's first location" maxLength={120} required disabled={saving} />
+          ) : (
           <Select value={location} onValueChange={setLocation} disabled={saving}>
             <SelectTrigger id="add-locker-location"><SelectValue placeholder="Select location" /></SelectTrigger>
             <SelectContent>{existingLocations.filter(Boolean).map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
           </Select>
+          )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="add-locker-key">Key Lock</Label>

@@ -1,8 +1,10 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Lock, Upload, LayoutGrid, Table as TableIcon, LogOut, Shield, Key, UserCog, History, ShieldAlert, Menu, LifeBuoy } from "lucide-react";
+import { Lock, Upload, LayoutGrid, Table as TableIcon, LogOut, Shield, Key, UserCog, History, ShieldAlert, Menu, LifeBuoy, Building2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { usePlant } from "@/lib/plant-context";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { usePermissions, type AppPermission } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,8 +13,43 @@ import { useNewSupportRequestsCount } from "@/lib/support-requests";
 import { BackgroundRefreshIndicator } from "@/components/BackgroundRefreshIndicator";
 
 
+function PlantSelector({ className }: { className?: string }) {
+  const { plant, plants, canChoose, choose } = usePlant();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  if (!canChoose || !plant) return null;
+  const options = plants ?? [plant];
+  return (
+    <Select
+      value={plant.id}
+      onValueChange={(id) => {
+        const next = options.find((p) => p.id === id);
+        // A locker page belongs to one plant, so switching from it returns to the Map.
+        if (next && next.id !== plant.id) choose(next, path.startsWith("/terminate") ? "/" : path);
+      }}
+    >
+      <SelectTrigger
+        aria-label="Plant"
+        title={plant.name}
+        className={`h-8 gap-1.5 border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-sidebar-accent/60 ${className ?? ""}`}
+      >
+        <div className="flex items-center gap-1.5">
+          <Building2 className="h-3.5 w-3.5 shrink-0" />
+          <span className="text-sidebar-foreground/70 hidden 2xl:inline">Plant</span>
+          <span className="font-semibold">{plant.code}</span>
+        </div>
+      </SelectTrigger>
+      <SelectContent align="end">
+        {options.map((p) => (
+          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function AppHeader() {
   const { user, role, signOut } = useAuth();
+  const { canChoose } = usePlant();
   const { has } = usePermissions();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -94,6 +131,7 @@ export function AppHeader() {
             </nav>
 
             <div className="border-t border-sidebar-border px-4 py-3 space-y-2">
+              <PlantSelector className="w-full justify-start" />
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className="border-sidebar-border text-sidebar-foreground/90 gap-1">
                   <Shield className="h-3 w-3" />
@@ -154,13 +192,15 @@ export function AppHeader() {
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3 min-w-0">
           <BackgroundRefreshIndicator />
+          <PlantSelector className="w-auto shrink-0" />
 
 
           <Badge variant="outline" className="border-sidebar-border text-sidebar-foreground/90 gap-1 shrink-0">
             <Shield className="h-3 w-3" />
             {role ?? "..."}
           </Badge>
-          <span className="text-sm text-sidebar-foreground/70 hidden xl:inline truncate">{user.email}</span>
+          {/* On narrower desktops the Plant selector takes the place of the email so the header does not overflow. */}
+          <span className={`text-sm text-sidebar-foreground/70 hidden truncate min-w-0 ${canChoose ? "2xl:inline" : "xl:inline"}`}>{user.email}</span>
           <Button
             variant="ghost"
             size="sm"

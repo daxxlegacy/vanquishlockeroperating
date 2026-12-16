@@ -1,5 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { useState } from "react";
+import { usePublicPlantParams } from "@/lib/public-plant";
+import { plantPathPrefix, publicPlantCode } from "@/lib/plant";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -40,6 +42,7 @@ export function SupportRequestForm({
   lang = "en",
 }: SupportFormProps) {
   const tr = t[lang];
+  const plantParams = usePublicPlantParams();
   const [name, setName] = useState(initialName);
   const [badge, setBadge] = useState(initialBadge);
   const [locker, setLocker] = useState(initialLocker);
@@ -64,7 +67,7 @@ export function SupportRequestForm({
   const displayReference = okTicket ?? `#${okId?.slice(0, 8).toUpperCase()}`;
   const statusUrl =
     typeof window !== "undefined" && okBadge
-      ? `${window.location.origin}/ticket?b=${encodeURIComponent(okBadge)}`
+      ? `${window.location.origin}${plantPathPrefix(publicPlantCode())}/ticket?b=${encodeURIComponent(okBadge)}`
       : "";
 
   const copyReference = async () => {
@@ -99,6 +102,7 @@ export function SupportRequestForm({
     try {
       const { data, error: err } = await supabase.functions.invoke("submit-support-request", {
         body: {
+          site: publicPlantCode(),
           request_type: requestType,
           name: n,
           badge_number: b,
@@ -169,7 +173,8 @@ export function SupportRequestForm({
           {okBadge && (
             <div className="mt-3">
               <Link
-                to="/ticket"
+                to="/{-$plant}/ticket"
+                params={plantParams}
                 search={{ b: okBadge }}
                 className="inline-flex items-center justify-center gap-1 h-11 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium w-full"
               >
@@ -269,7 +274,8 @@ export function SupportRequestForm({
             </div>
             <div className="mt-3">
               <Link
-                to="/ticket"
+                to="/{-$plant}/ticket"
+                params={plantParams}
                 search={{ b: badge.trim() }}
                 className="inline-flex items-center justify-center gap-1 h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium"
               >

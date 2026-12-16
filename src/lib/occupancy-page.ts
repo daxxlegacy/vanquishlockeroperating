@@ -6,6 +6,7 @@
 // build client-side), groups by locker number (1 active + 1 most recent
 // termination) and returns one page of locker groups at a time.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isOtherPlantRow } from "@/lib/plant";
 import { supabase } from "@/integrations/supabase/client";
 import { subscribeRowsChanged } from "@/lib/row-events";
 import type { OccCategory, OccupancyRow } from "@/lib/occupancy-cache";
@@ -153,6 +154,7 @@ export function useOccupancyPage(q: OccupancyQuery, pageSize = OCC_PAGE_SIZE) {
     const channel = supabase
       .channel(`occupancy-page-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "locker_occupancy" }, (payload) => {
+        if (isOtherPlantRow(payload.new)) return;
         const id = (payload.new as { id?: string })?.id ?? (payload.old as { id?: string })?.id;
         const num = (payload.new as { locker_number?: string })?.locker_number
           ?? (payload.old as { locker_number?: string })?.locker_number;

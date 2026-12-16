@@ -7,6 +7,8 @@
 // forcing the user to re-upload after every navigation. IndexedDB has
 // hundreds of MB available and stores structured data without JSON.stringify.
 
+import { plantKey } from "@/lib/plant";
+
 const DB_NAME = "lockerops";
 const STORE = "reconcile";
 const KEY = "state";
@@ -35,13 +37,13 @@ export async function saveReconcileState<T>(value: T, meta: ReconcileMeta): Prom
   const db = await openDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).put(value, KEY);
+    tx.objectStore(STORE).put(value, plantKey(KEY));
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error);
   });
   db.close();
-  try { localStorage.setItem(RECONCILE_META_KEY, JSON.stringify(meta)); } catch { /* ignore */ }
+  try { localStorage.setItem(plantKey(RECONCILE_META_KEY), JSON.stringify(meta)); } catch { /* ignore */ }
 }
 
 export async function loadReconcileState<T>(): Promise<T | null> {
@@ -49,7 +51,7 @@ export async function loadReconcileState<T>(): Promise<T | null> {
   const db = await openDb();
   const value = await new Promise<T | null>((resolve, reject) => {
     const tx = db.transaction(STORE, "readonly");
-    const req = tx.objectStore(STORE).get(KEY);
+    const req = tx.objectStore(STORE).get(plantKey(KEY));
     req.onsuccess = () => resolve((req.result as T) ?? null);
     req.onerror = () => reject(req.error);
   });
@@ -58,14 +60,14 @@ export async function loadReconcileState<T>(): Promise<T | null> {
 }
 
 export async function clearReconcileState(): Promise<void> {
-  try { localStorage.removeItem(RECONCILE_META_KEY); } catch { /* ignore */ }
+  try { localStorage.removeItem(plantKey(RECONCILE_META_KEY)); } catch { /* ignore */ }
   try { localStorage.removeItem("reconcile:state"); } catch { /* ignore */ } // legacy key
   if (typeof indexedDB === "undefined") return;
   try {
     const db = await openDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).delete(KEY);
+      tx.objectStore(STORE).delete(plantKey(KEY));
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -75,7 +77,7 @@ export async function clearReconcileState(): Promise<void> {
 
 export function readReconcileMeta(): ReconcileMeta | null {
   try {
-    const raw = localStorage.getItem(RECONCILE_META_KEY);
+    const raw = localStorage.getItem(plantKey(RECONCILE_META_KEY));
     if (!raw) return null;
     return JSON.parse(raw) as ReconcileMeta;
   } catch {

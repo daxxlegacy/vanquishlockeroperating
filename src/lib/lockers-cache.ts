@@ -8,6 +8,7 @@
 // Upload, dashboard counts, locker pickers). It is loaded on demand by those
 // screens only, and no longer mirrored into localStorage.
 import { useEffect, useState } from "react";
+import { isOtherPlantRow } from "@/lib/plant";
 import { supabase } from "@/integrations/supabase/client";
 import { emitRowsChanged, emitTableChanged } from "@/lib/row-events";
 import { compareLockerNumbers } from "@/lib/locker-utils";
@@ -149,6 +150,7 @@ function ensureChannel() {
     .channel("lockers-shared-cache")
     .on("postgres_changes", { event: "*", schema: "public", table: "lockers" }, (payload) => {
       if (realtimePaused > 0) return;
+      if (isOtherPlantRow(payload.new)) return;
       const cur = state.data;
       if (!cur) return;
       if (payload.eventType === "INSERT") {

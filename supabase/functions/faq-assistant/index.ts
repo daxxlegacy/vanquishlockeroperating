@@ -142,6 +142,8 @@ Deno.serve(async (req) => {
   let body: any = {};
   try { body = await req.json(); } catch { /* ignore */ }
   const question = String(body?.question ?? "").trim();
+  const { data: site_id, error: siteErr } = await supabase.rpc("site_id_from_code", { _code: String(body?.site ?? "P1") });
+  if (siteErr || !site_id) return json({ error: "The assistant is unavailable right now." }, 400);
   if (!question) return json({ error: "Please enter a question." }, 400);
   if (question.length > 1000) return json({ error: "Question is too long (max 1000 characters)." }, 400);
 
@@ -190,6 +192,7 @@ Deno.serve(async (req) => {
       ip_address: ip,
       question: question.slice(0, 2000),
       answer: answer.slice(0, 4000),
+      site_id,
     });
   } catch (e) {
     console.error("faq-assistant log insert failed", e);

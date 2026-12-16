@@ -3,6 +3,7 @@
 // Admin (signed-in) path signs directly against Supabase storage; public
 // ticket viewers go through the support-ticket edge function.
 import { supabase } from "@/integrations/supabase/client";
+import { publicPlantCode } from "@/lib/plant";
 
 export type TicketAttachmentContext =
   | { mode: "admin" }
@@ -27,6 +28,7 @@ export async function signTicketAttachment(
       ticket_number: ctx.ticketNumber,
       badge_number: ctx.badgeNumber,
       attachment_path: path,
+      site: publicPlantCode(),
     },
   });
   const url = (data as { url?: string } | null)?.url;

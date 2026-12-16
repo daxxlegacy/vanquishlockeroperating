@@ -71,6 +71,7 @@ Deno.serve(async (req) => {
     _other_locker_numbers: other_locker_numbers,
     _ip: ip || null,
     _source: source,
+    _site_code: String(body.site ?? "P1"),
   });
 
 
