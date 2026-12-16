@@ -25,6 +25,8 @@ export type LockersQuery = {
   statusFilter: string;
   locFilter: string;
   keyLockFilter: string;
+  /** Stored category; only plants with stored categories set it. */
+  categoryFilter?: string;
   missingNid: boolean;
   missingBadge: boolean;
   statusIn?: string[];
@@ -61,6 +63,7 @@ function rpcArgs(q: LockersQuery, limit: number, offset: number) {
     _sort_dir: q.sortDir,
     _limit: limit,
     _offset: offset,
+    ...(q.categoryFilter && q.categoryFilter !== "all" ? { _category: q.categoryFilter } : {}),
   };
 }
 
@@ -252,6 +255,7 @@ export function useLockersPage(q: LockersQuery, pageSize = PAGE_SIZE) {
         && (q.statusFilter === "all" || r.status === q.statusFilter)
         && (q.locFilter === "all" || r.location === q.locFilter)
         && (q.keyLockFilter === "all" || r.key_lock === q.keyLockFilter)
+        && (!q.categoryFilter || q.categoryFilter === "all" || r.category === q.categoryFilter)
         && (!q.statusIn?.length || q.statusIn.includes(r.status))
         && (!q.locationIn?.length || q.locationIn.includes(r.location))
         && (!q.missingNid || !r.national_id?.trim())

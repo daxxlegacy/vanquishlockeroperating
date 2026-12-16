@@ -5,7 +5,8 @@ import { ShieldAlert } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { clearPlant, fetchMyPlants, getSavedPlant, plantKey, purgePlantStorage, savePlant, type Plant, type PlantOption } from "@/lib/plant";
+import { clearPlant, fetchMyPlants, getSavedPlant, isOriginalPlantCode, plantKey, purgePlantStorage, savePlant, type Plant, type PlantOption } from "@/lib/plant";
+import { hasPlantCategoryConfig, loadPlantCategories } from "@/lib/plant-categories";
 
 interface PlantCtx {
   /** Plant in use, or null when none is chosen or assigned. */
@@ -49,7 +50,8 @@ export function PlantProvider({ children }: { children: ReactNode }) {
     if (loading) return;
     if (!userId) { setPlant(null); setPlants(null); setReady(true); return; }
     const saved = getSavedPlant();
-    if (saved && saved.userId === userId) { use(saved); setReady(true); }
+    // A plant with its own categories waits for them; the original plant opens at once as before.
+    if (saved && saved.userId === userId) { use(saved); setReady(isOriginalPlantCode(saved.code) || hasPlantCategoryConfig(saved.id)); }
     else { if (saved) clearPlant(); setPlant(null); setReady(false); }
   }, [userId, loading, use]);
 
@@ -58,7 +60,7 @@ export function PlantProvider({ children }: { children: ReactNode }) {
     if (!userId || role === null) return;
     let cancelled = false;
     setError(null);
-    fetchMyPlants().then((list) => {
+    fetchMyPlants().then(async (list) => {
       if (cancelled) return;
       setPlants(list);
       const saved = getSavedPlant();
@@ -70,13 +72,24 @@ export function PlantProvider({ children }: { children: ReactNode }) {
         const reconcileKey = plantKey("state");
         void import("@/lib/reconcile-store").then((m) => m.clearReconcileState(reconcileKey)).catch(() => {});
       }
-      if (kept) {
-        savePlant(userId, kept);
-        use(kept);
-      } else if (role !== "admin" && list[0]) {
-        // Non-admins have exactly one assigned plant and go straight in.
-        savePlant(userId, list[0]);
-        use(list[0]);
+      // Non-admins have exactly one assigned plant and go straight in.
+      const next = kept ?? (role !== "admin" ? list[0] : undefined);
+      if (next) {
+        const shown = isOriginalPlantCode(next.code) || hasPlantCategoryConfig(next.id);
+        savePlant(userId, next);
+        use(next);
+        try {
+          const changed = await loadPlantCategories(next.id);
+          if (cancelled) return;
+          // Pages already on screen were drawn with the old categories.
+          if (changed && shown) { window.location.reload(); return; }
+        } catch (e) {
+          if (cancelled) return;
+          if (!shown) {
+            setPlant(null);
+            setError(e instanceof Error ? e.message : "Could not load this plant's categories");
+          }
+        }
       } else {
         clearPlant();
         if (loadedPlantId.current) { window.location.reload(); return; }

@@ -1,4 +1,5 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
+import { isManualPlant, plantCategories, plantCategoryLabel } from "@/lib/plant-categories";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { PageGuard } from "@/components/PageGuard";
 import { useEffect, useMemo, useState, memo } from "react";
@@ -71,14 +72,18 @@ function SpareKeysPage() {
   const debouncedSearch = useDebounced(search, 300);
   const [spareFilter, setSpareFilter] = useState("all");
   const [locFilter, setLocFilter] = useState("all");
+  // Plants that store the category on each locker can filter by it.
+  const manualCategories = isManualPlant() ? plantCategories() : null;
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState(1);
 
   useEffect(() => { if (!loading && !user) navigate({ to: "/auth" }); }, [user, loading, navigate]);
 
   const query: SpareKeysQuery = useMemo(
-    () => ({ page, search: debouncedSearch, spareFilter, locFilter }),
-    [page, debouncedSearch, spareFilter, locFilter],
+    () => ({ page, search: debouncedSearch, spareFilter, locFilter, ...(manualCategories ? { categoryFilter } : {}) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [page, debouncedSearch, spareFilter, locFilter, categoryFilter],
   );
   const {
     rows, total, eligibleTotal, counts, locations,
@@ -86,7 +91,7 @@ function SpareKeysPage() {
   } = useSpareKeysPage(query, SPARE_PAGE_SIZE);
   const filtered = rows ?? [];
 
-  useEffect(() => { setPage(1); }, [debouncedSearch, spareFilter, locFilter]);
+  useEffect(() => { setPage(1); }, [debouncedSearch, spareFilter, locFilter, categoryFilter]);
 
   if (loading || !user) return <div className="min-h-screen" />;
 
@@ -158,6 +163,15 @@ function SpareKeysPage() {
               {locations.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
             </SelectContent>
           </Select>
+          {manualCategories && (
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-full sm:w-44" aria-label="Category"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All categories</SelectItem>
+                {manualCategories.map((c) => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
         </Card>
 
 
@@ -235,6 +249,7 @@ async function exportSpareKeysToExcel(query: SpareKeysQuery) {
   const data = rows.map((l) => ({
     "Locker #": l.locker_number,
     Location: l.location,
+    ...(isManualPlant() ? { Category: plantCategoryLabel(l.category) } : {}),
     "Spare Key Status": (l.spare_key_status ?? "unknown").replace(/_/g, " "),
   }));
   const XLSX = await getXLSX();
@@ -336,7 +351,7 @@ function AddSpareKeyLockerDialog({
           <Input
             value={form.locker_number}
             onChange={(e) => set("locker_number", e.target.value)}
-            placeholder="e.g. 1A, M16, LK01"
+            placeholder={isManualPlant() ? "e.g. 1A, B13, AA1" : "e.g. 1A, M16, LK01"}
             className={`font-mono ${duplicate ? "border-destructive" : ""}`}
             autoFocus
           />

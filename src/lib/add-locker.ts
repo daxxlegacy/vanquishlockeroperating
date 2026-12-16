@@ -9,10 +9,15 @@ export function validNewLockerNumber(raw: string): boolean {
   return /^([0-9]+[A-Z]+|[A-Z]+[0-9]+)$/.test(normalizedNewLockerNumber(raw));
 }
 
-export function newLockerPayload(number: string, location: string, keyLock: string | null) {
+/**
+ * `storedCategory` is given only in plants that store the category on the locker; there the
+ * number is never used to derive it and the unit type is left for the admin to fill in.
+ */
+export function newLockerPayload(number: string, location: string, keyLock: string | null, storedCategory?: string) {
   const locker_number = normalizedNewLockerNumber(number);
-  const category = deriveOccCategory(locker_number);
+  const category = storedCategory ? null : deriveOccCategory(locker_number);
   return {
+    ...(storedCategory ? { category: storedCategory } : {}),
     locker_number,
     location,
     map_location: location,

@@ -30,6 +30,7 @@ import { useBatchIntakeWarningSet } from "@/lib/batch-intake-warnings";
 import { useLockers, invalidateLockersCache } from "@/lib/lockers-cache";
 import { DashboardSummary } from "@/components/DashboardSummary";
 import { groupLockersByMapLocation } from "@/lib/map-location";
+import { isManualPlant, manualCategoryOf, plantCategories } from "@/lib/plant-categories";
 
 import type { Database } from "@/integrations/supabase/types";
 
@@ -168,6 +169,31 @@ function MapPage() {
     return out;
   }, [lockers]);
 
+  // Rows of the category table: the usual four derived from the number, or — in a plant that
+  // stores the category on each locker — that plant's own categories and units per cabinet.
+  const categoryRows = useMemo(() => {
+    if (!lockers || !categorySummary) return null;
+    if (isManualPlant()) {
+      const cats = plantCategories();
+      const rows = cats.map((c) => {
+        const counts: Record<string, number> = { total: 0 };
+        for (const s of LOCKER_STATUSES) counts[s] = 0;
+        return { key: c.code as string, label: c.label, per: c.unitsPerCabinet, counts };
+      });
+      for (const l of lockers) {
+        const row = rows.find((r) => r.key === manualCategoryOf(l.category, null, cats));
+        if (!row) continue;
+        row.counts["total"] = (row.counts["total"] ?? 0) + 1;
+        row.counts[l.status] = (row.counts[l.status] ?? 0) + 1;
+      }
+      return rows;
+    }
+    return (["Full", "Staff", "Shoe", "HR"] as const).map((cat) => ({
+      key: cat as string, label: `${cat} Locker`, per: (cat === "Full" || cat === "Staff" ? 18 : 40) as number | null,
+      counts: categorySummary[cat],
+    }));
+  }, [lockers, categorySummary]);
+
   if (loading || !user) return <FullPageLoader />;
 
   const sheetNames = Object.keys(LAYOUT);
@@ -262,7 +288,7 @@ function MapPage() {
           <Card className="p-4 mb-6 overflow-auto">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-lg font-semibold">Status by Locker Category</h2>
-              <span className="text-xs text-muted-foreground">Derived from locker number prefix</span>
+              <span className="text-xs text-muted-foreground">{isManualPlant() ? "Saved on each locker" : "Derived from locker number prefix"}</span>
             </div>
             <table className="w-full text-sm">
               <thead>
@@ -279,21 +305,26 @@ function MapPage() {
                 </tr>
               </thead>
               <tbody>
-                {(["Full", "Staff", "Shoe", "HR"] as const).map((cat) => {
-                  const per = cat === "Full" || cat === "Staff" ? 18 : 40;
-                  const units = Math.ceil((categorySummary[cat].total || 0) / per);
+                {(categoryRows ?? []).map(({ key: cat, label, per, counts }) => {
+                  const units = per ? Math.ceil((counts["total"] || 0) / per) : null;
                   return (
                   <tr key={cat} className="border-b last:border-0">
-                    <td className="py-2 pr-3 font-medium">{cat} Locker</td>
+                    <td className="py-2 pr-3 font-medium">{label}</td>
                     {LOCKER_STATUSES.map((s) => (
                       <td key={s} className="py-2 px-2 text-center tabular-nums">
-                        {categorySummary[cat][s] || <span className="text-muted-foreground/40">—</span>}
+                        {counts[s] || <span className="text-muted-foreground/40">—</span>}
                       </td>
                     ))}
-                    <td className="py-2 pl-3 text-right font-semibold tabular-nums">{categorySummary[cat].total}</td>
+                    <td className="py-2 pl-3 text-right font-semibold tabular-nums">{counts["total"] ?? 0}</td>
                     <td className="py-2 pl-3 text-right tabular-nums whitespace-nowrap">
-                      <span className="font-semibold">{units}</span>{" "}
-                      <span className="text-xs text-muted-foreground">({per}/cabinet)</span>
+                      {units === null ? (
+                        <span className="text-muted-foreground" title="Units per cabinet not set yet">—</span>
+                      ) : (
+                        <>
+                          <span className="font-semibold">{units}</span>{" "}
+                          <span className="text-xs text-muted-foreground">({per}/cabinet)</span>
+                        </>
+                      )}
                     </td>
                   </tr>
                   );
@@ -305,9 +336,8 @@ function MapPage() {
                   ))}
                   <td className="py-2 pl-3 text-right tabular-nums">{summary?.total ?? 0}</td>
                   <td className="py-2 pl-3 text-right tabular-nums whitespace-nowrap">
-                    {(["Full", "Staff", "Shoe", "HR"] as const).reduce(
-                      (acc, cat) =>
-                        acc + Math.ceil((categorySummary[cat].total || 0) / (cat === "Full" || cat === "Staff" ? 18 : 40)),
+                    {(categoryRows ?? []).reduce(
+                      (acc, r) => acc + (r.per ? Math.ceil((r.counts["total"] || 0) / r.per) : 0),
                       0,
                     )}{" "}
                     <span className="text-xs font-normal text-muted-foreground">units</span>

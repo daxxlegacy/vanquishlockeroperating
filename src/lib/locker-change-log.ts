@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 export const CHANGE_PAGE_SIZE = 50;
 export const IDENTITY_FIELDS = ['employee_name', 'badge_number', 'national_id'];
 export const CHANGE_FIELDS = [['all','All'],['employee_name','Name'],['badge_number','Badge'],['national_id','National ID'],['status','Status'],['location','Location'],['key_lock','Key lock'],['other','Other']] as const;
-const FIELD_LABELS: Record<string,string> = {employee_name:'Name',badge_number:'Badge',national_id:'National ID',key_lock:'Key lock',spare_key_status:'Spare key',custom_status:'Custom status',work_location:'Work location',batch_intake:'Batch intake',row_label:'Row',unit_type:'Unit type',locker_number:'Locker number'};
+const FIELD_LABELS: Record<string,string> = {employee_name:'Name',badge_number:'Badge',national_id:'National ID',key_lock:'Key lock',category:'Category',spare_key_status:'Spare key',custom_status:'Custom status',work_location:'Work location',batch_intake:'Batch intake',row_label:'Row',unit_type:'Unit type',locker_number:'Locker number'};
 export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
 export function maskedHistoryValue(value: string | null) {
   if (!value?.trim() || value === '(empty)') return '(empty)';

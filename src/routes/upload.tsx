@@ -21,6 +21,8 @@ import { RecordIntakeTab } from "@/components/RecordIntakeTab";
 import { BulkStatusUpdateTab } from "@/components/BulkStatusUpdateTab";
 import { BulkSpareKeyStatusCard } from "@/components/BulkSpareKeyStatusCard";
 import { ReclassifyCategoriesTab } from "@/components/ReclassifyCategoriesTab";
+import { ManualReclassifyTab } from "@/components/ManualReclassifyTab";
+import { isManualPlant } from "@/lib/plant-categories";
 import { toast } from "sonner";
 import { parseBatchIntake, formatBatchIntake, compareLockerNumbers, NATIONAL_ID_KEYS } from "@/lib/locker-utils";
 import { normalizeLockerStatus } from "@/lib/locker-status";
@@ -286,7 +288,7 @@ function UploadPage() {
 
       for (const { sheet, rows } of sheets) {
         if (!ROSTER_SYNC_SHEETS.has(sheet.trim().toLowerCase())) {
-          sheetReports.push({ sheet, status: "skipped", reason: "Not a roster sync sheet (only Full/Staff/Shoe Locker Listing & HR Locker are read)", rowsRead: rows.length, lockersFound: 0 });
+          sheetReports.push({ sheet, status: "skipped", reason: isManualPlant() ? "Not a roster sync sheet" : "Not a roster sync sheet (only Full/Staff/Shoe Locker Listing & HR Locker are read)", rowsRead: rows.length, lockersFound: 0 });
           continue;
         }
         if (rows.length === 0) {
@@ -1028,7 +1030,7 @@ function UploadPage() {
           </TabsContent>
 
           <TabsContent value="reclassify" className="space-y-6">
-            <ReclassifyCategoriesTab />
+            {isManualPlant() ? <ManualReclassifyTab /> : <ReclassifyCategoriesTab />}
           </TabsContent>
 
 

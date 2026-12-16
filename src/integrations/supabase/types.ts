@@ -741,6 +741,7 @@ export type Database = {
         Row: {
           badge_number: string | null
           batch_intake: string | null
+          category: string | null
           created_at: string
           custom_status: string | null
           deleted_at: string | null
@@ -767,6 +768,7 @@ export type Database = {
         Insert: {
           badge_number?: string | null
           batch_intake?: string | null
+          category?: string | null
           created_at?: string
           custom_status?: string | null
           deleted_at?: string | null
@@ -792,6 +794,7 @@ export type Database = {
         Update: {
           badge_number?: string | null
           batch_intake?: string | null
+          category?: string | null
           created_at?: string
           custom_status?: string | null
           deleted_at?: string | null
@@ -915,9 +918,43 @@ export type Database = {
         }
         Relationships: []
       }
+      site_categories: {
+        Row: {
+          code: string
+          label: string
+          site_id: string
+          sort_order: number
+          units_per_cabinet: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          label: string
+          site_id: string
+          sort_order?: number
+          units_per_cabinet?: number | null
+        }
+        Update: {
+          code?: string
+          label?: string
+          site_id?: string
+          sort_order?: number
+          units_per_cabinet?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_categories_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sites: {
         Row: {
           active: boolean
+          category_scheme: string
           code: string
           created_at: string
           id: string
@@ -927,6 +964,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          category_scheme?: string
           code: string
           created_at?: string
           id?: string
@@ -935,6 +973,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          category_scheme?: string
           code?: string
           created_at?: string
           id?: string
@@ -1620,6 +1659,7 @@ export type Database = {
         Row: {
           badge_number: string | null
           batch_intake: string | null
+          category: string | null
           created_at: string | null
           custom_status: string | null
           deleted_at: string | null
@@ -1646,6 +1686,7 @@ export type Database = {
         Insert: {
           badge_number?: string | null
           batch_intake?: string | null
+          category?: string | null
           created_at?: string | null
           custom_status?: string | null
           deleted_at?: string | null
@@ -1671,6 +1712,7 @@ export type Database = {
         Update: {
           badge_number?: string | null
           batch_intake?: string | null
+          category?: string | null
           created_at?: string | null
           custom_status?: string | null
           deleted_at?: string | null
@@ -1738,6 +1780,7 @@ export type Database = {
         Returns: {
           badge_number: string | null
           batch_intake: string | null
+          category: string | null
           created_at: string
           custom_status: string | null
           deleted_at: string | null
@@ -1894,6 +1937,11 @@ export type Database = {
       mask_locker_change_nid: { Args: { v: string }; Returns: string }
       mask_national_id: { Args: { _nid: string }; Returns: string }
       occupancy_facets: { Args: { _site_id?: string }; Returns: Json }
+      plant_categories: { Args: { _site_id?: string }; Returns: Json }
+      reclassify_lockers: {
+        Args: { _category: string; _locker_ids: string[] }
+        Returns: Json
+      }
       request_site_id: { Args: Record<PropertyKey, never>; Returns: string }
       resolve_site: { Args: { _site_id?: string }; Returns: string }
       reveal_national_id: {
@@ -1916,6 +1964,7 @@ export type Database = {
       }
       search_lockers: {
         Args: {
+          _category?: string
           _key_lock?: string
           _limit?: number
           _location?: string
@@ -1973,6 +2022,7 @@ export type Database = {
       }
       search_spare_keys: {
         Args: {
+          _category?: string
           _limit?: number
           _location?: string
           _offset?: number

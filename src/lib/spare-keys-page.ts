@@ -15,6 +15,8 @@ export type SpareKeysQuery = {
   search: string;
   spareFilter: string;
   locFilter: string;
+  /** Stored category; only plants with stored categories set it. */
+  categoryFilter?: string;
 };
 
 export type SpareKeysPageResult = {
@@ -32,6 +34,7 @@ function args(q: SpareKeysQuery, limit: number, offset: number) {
     _location: q.locFilter,
     _limit: limit,
     _offset: offset,
+    ...(q.categoryFilter && q.categoryFilter !== "all" ? { _category: q.categoryFilter } : {}),
   };
 }
 

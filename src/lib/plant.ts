@@ -9,6 +9,7 @@ export type PlantOption = Plant & { lockerCount: number | null; occupantCount: n
 type SavedPlant = Plant & { userId: string };
 
 const STORAGE_KEY = "lockerops.plant.v1";
+const CATEGORY_STORAGE_KEY = "lockerops.plant.categories.v1";
 const HEADER = "x-plant-id";
 /** The original plant keeps the storage keys and public URLs it always had. */
 const ORIGINAL_PLANT_CODE = "P1";
@@ -52,7 +53,7 @@ export function savePlant(userId: string, plant: Plant) {
 export function clearPlant() {
   current = null;
   applyHeader(null);
-  try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+  try { window.localStorage.removeItem(STORAGE_KEY); window.localStorage.removeItem(CATEGORY_STORAGE_KEY); } catch { /* ignore */ }
 }
 
 // Warm caches and saved settings kept in the browser for one plant.
@@ -74,6 +75,11 @@ export function purgePlantStorage() {
 
 export function currentPlantId(): string | null {
   return current?.id ?? null;
+}
+
+/** True for the plant that existed before plants were introduced. */
+export function isOriginalPlantCode(code: string): boolean {
+  return code === ORIGINAL_PLANT_CODE;
 }
 
 export function currentPlantCode(): string {

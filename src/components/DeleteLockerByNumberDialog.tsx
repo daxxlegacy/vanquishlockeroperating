@@ -1,4 +1,5 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
+import { isManualPlant } from "@/lib/plant-categories";
 import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -99,7 +100,7 @@ export function DeleteLockerByNumberDialog({ onDeleted }: { onDeleted: () => voi
                 id="del-search"
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setSelected(null); setConfirm(""); }}
-                placeholder="e.g. 1A, A01, LK01"
+                placeholder={isManualPlant() ? "e.g. 1A, B13, AA1" : "e.g. 1A, A01, LK01"}
                 className="pl-9 font-mono"
                 autoFocus
               />

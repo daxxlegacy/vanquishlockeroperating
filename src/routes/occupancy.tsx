@@ -34,6 +34,7 @@ import {
   colFiltersToObj, objToColFilters, cycleSort,
 } from "@/lib/url-filter-state";
 import { deriveOccCategoryOr } from "@/lib/locker-category";
+import { isManualPlant, plantCategories, plantCategoryLabel } from "@/lib/plant-categories";
 import { REASON_CODES } from "@/lib/termination-reasons";
 import { TerminationReasonBadge } from "@/components/TerminationReasonBadge";
 import { deduplicateTerminationEvents, isTerminatedStatus } from "@/lib/termination-history";
@@ -58,7 +59,13 @@ const CATEGORY_LABEL: Record<OccCategory, string> = {
   staff: "Staff Locker (Occupied + Staff)",
   shoe: "Shoe Locker (Occupied + Shoe)",
   hr: "HR Locker (LK01–LK40)",
+  idl: "IDL Locker",
 };
+
+/** Category name for messages: the plant's own label where categories are stored on the locker. */
+function categoryLabel(cat: OccCategory): string {
+  return isManualPlant() ? plantCategoryLabel(cat) : CATEGORY_LABEL[cat];
+}
 
 const ROW_HEIGHT = 44;
 const VIEWPORT_HEIGHT = 640;
@@ -112,7 +119,9 @@ function OccupancyPage() {
           <h1 className="font-display text-3xl font-bold">Occupancy History</h1>
         </div>
         <p className="text-muted-foreground text-sm mb-5">
-          Combined view of every locker (Full, Staff, Shoe). Shows current holders, previous owners and terminations.
+          {isManualPlant()
+            ? "Combined view of every locker. Shows current holders, previous owners and terminations."
+            : "Combined view of every locker (Full, Staff, Shoe). Shows current holders, previous owners and terminations."}
         </p>
         <CombinedView isAdmin={isAdmin} />
       </main>
@@ -131,6 +140,8 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
 
   const [importing, setImporting] = useState(false);
   const [importCat, setImportCat] = useState<OccCategory | null>(null);
+  // Plants that store the category on each locker list their own categories.
+  const manualCategories = isManualPlant() ? plantCategories() : null;
   const [historyFor, setHistoryFor] = useState<string | null>(null);
   
   const [syncOpen, setSyncOpen] = useState(false);
@@ -394,12 +405,13 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
       const buf = await file.arrayBuffer();
       const XLSX = await getXLSX();
       const wb = XLSX.read(buf, { type: "array", cellDates: true });
-      const targetSheet =
+      const manual = isManualPlant();
+      const targetSheet = manual ? plantCategoryLabel(category) :
         category === "main" ? "Occupied + Vacant" :
         category === "staff" ? "Occupied + Staff" :
         category === "shoe" ? "Occupied + Shoe" : "Occupied + HR";
       const sheet = wb.Sheets[targetSheet]
-        ?? (category === "hr" ? wb.Sheets[wb.SheetNames[0]] : undefined);
+        ?? (manual || category === "hr" ? wb.Sheets[wb.SheetNames[0]] : undefined);
       if (!sheet) { toast.error(`Sheet "${targetSheet}" not found in this workbook`); return; }
       const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "", raw: true });
       const norm = (v: unknown) => {
@@ -519,7 +531,7 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
       }
 
       const inserted = dedupedRecords.length - crossCategoryConflicts.length;
-      const parts: string[] = [`Imported ${inserted.toLocaleString()} rows for ${CATEGORY_LABEL[category]}`];
+      const parts: string[] = [`Imported ${inserted.toLocaleString()} rows for ${categoryLabel(category)}`];
       if (inFileDupSkipped > 0) parts.push(`${inFileDupSkipped} duplicate Active row${inFileDupSkipped === 1 ? "" : "s"} in the file were skipped`);
       if (blankRows.length > 0) parts.push(`${blankRows.length} blank row${blankRows.length === 1 ? "" : "s"} (no name, badge or status) skipped`);
       if (crossCategoryConflicts.length > 0) {
@@ -539,7 +551,7 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
   };
 
   const handleClear = async (cat: OccCategory) => {
-    if (!confirm(`Clear all ${CATEGORY_LABEL[cat]} occupancy rows? This cannot be undone.`)) return;
+    if (!confirm(`Clear all ${categoryLabel(cat)} occupancy rows? This cannot be undone.`)) return;
     const { error } = await supabase.from("locker_occupancy").delete().eq("category", cat);
     if (error) { toast.error(error.message); return; }
     toast.success("Cleared");
@@ -580,10 +592,12 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
           <SelectTrigger className="w-full sm:w-40"><SelectValue placeholder="Category" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All categories</SelectItem>
+            {manualCategories ? manualCategories.map((c) => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>) : (<>
             <SelectItem value="main">Full Lockers</SelectItem>
             <SelectItem value="staff">Staff Lockers</SelectItem>
             <SelectItem value="shoe">Shoe Lockers</SelectItem>
             <SelectItem value="hr">HR Lockers</SelectItem>
+            </>)}
           </SelectContent>
         </Select>
         <Select value={locFilter} onValueChange={setLocFilter}>
@@ -613,10 +627,14 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {manualCategories ? manualCategories.map((c) => (
+                  <DropdownMenuItem key={c.code} onClick={() => triggerImport(c.code)}>Import {c.label}s</DropdownMenuItem>
+                )) : (<>
                 <DropdownMenuItem onClick={() => triggerImport("main")}>Import Full Lockers (Occupied + Vacant)</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => triggerImport("staff")}>Import Staff Lockers (Occupied + Staff)</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => triggerImport("shoe")}>Import Shoe Lockers (Occupied + Shoe)</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => triggerImport("hr")}>Import HR Lockers (LK01–LK40)</DropdownMenuItem>
+                </>)}
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu>
@@ -626,10 +644,14 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {manualCategories ? manualCategories.map((c) => (
+                  <DropdownMenuItem key={c.code} onClick={() => handleClear(c.code)}>Clear {c.label}s</DropdownMenuItem>
+                )) : (<>
                 <DropdownMenuItem onClick={() => handleClear("main")}>Clear Full Lockers</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleClear("staff")}>Clear Staff Lockers</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleClear("shoe")}>Clear Shoe Lockers</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleClear("hr")}>Clear HR Lockers</DropdownMenuItem>
+                </>)}
               </DropdownMenuContent>
             </DropdownMenu>
             <Button
@@ -767,7 +789,7 @@ function syntheticRowFromLocker(l: Locker): Row {
   const isActive = st === "active";
   return {
     id: `synthetic-${l.id}`,
-    category: deriveOccCategoryOr(l.locker_number, "main"),
+    category: deriveOccCategoryOr(l.locker_number, "main", l.category),
     locker_number: l.locker_number,
     locker_row: l.row_label,
     locker_unit: null,

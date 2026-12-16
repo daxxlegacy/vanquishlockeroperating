@@ -1,7 +1,13 @@
 # Import P2 and P3 locker numbers
 - [x] Step 1 preview reported, nothing changed: P2 1,170 Full (Receiving 594, 1st Floor 378, Walkway Café 198); P3 588 (Block C 396, Block D 192; 516 Shoe incl. 24 single-letter Z + 72 Staff); no duplicates or invalid numbers; P1 has no single-letter Z lockers (only ZZ01–ZZ18, Staff). Parsed list kept at /tmp/plants_import.json (re-read the uploads if gone).
-- [ ] Step 2 apply — waits for Farid's OK: extend Shoe rule to A–Z in the app helper and the database function, insert per plant in one transaction, one audit entry per plant, null key lock/unit/row shown as "—", per-plant cache refresh.
-- [ ] Step 3 verify and report (totals per location, P1 unchanged, Status by Locker Category for P2/P3, 1A separate per plant, Add Locker/Occupancy/Spare Keys, null key lock filter), list files and migrations.
+- [x] Step 2 applied: 1,170 P2 and 588 P3 lockers inserted (one all-or-nothing statement per plant, list fingerprints equal to the files), empty, blank key lock/unit/row, spare key blank; one audit entry per plant in the status log under Farid; no occupancy rows or map layout. Each locker also has an automatic "(new locker)" line in Locker change history, source "import".
+- [ ] Step 3 verify in the app and report (folded into the category task below, which replaced the category part).
+
+# Plant-specific categories (replaces the Z = Shoe request)
+- [ ] Withdraw the Z = Shoe change (database function 0017 and client helper) so P1 derives exactly as before.
+- [ ] Database: per-plant category setup (scheme + categories with units per cabinet), stored category on lockers, 'idl' allowed, P2/P3 lockers set to main, occupancy follows the locker's stored category in manual plants, admin-only reclassify action with change log.
+- [ ] App: plant categories in Occupancy filter/import, Status by Locker Category, Add Locker (Category select in P2/P3), exports, Lockers and Spare Keys category filter (P2/P3), P2/P3 Reclassify tab (upload / range / pasted list, preview, confirm), no Staff/Shoe/HR wording in P2/P3.
+- [ ] Verify: P1 counts and pages identical; P2 Full 1,170 / IDL 0; P3 Full 588 / IDL 0; move 2 P2 test lockers to IDL and back via Reclassify; build passes; list files and migrations.
 
 # Multi-plant support (P1 / P2 / P3)
 - [x] Phase 1 read-only audit and plan reported; baseline row counts captured (lockers 11,499 incl. 9 soft-deleted, occupancy 11,935, terminations 2,622). Nothing changed.

@@ -8,7 +8,11 @@
 //  - hr    (HR Locker)    : exactly "LK" + 2 digits, 01-40          — LK01 … LK40
 //
 // Anything else is unclassified (null) and must be reviewed manually.
+//
+// Plants that store the category on each locker (Full Locker / IDL Locker) never use
+// this derivation: deriveOccCategoryOr returns their stored value instead.
 import type { OccCategory } from "@/lib/occupancy-cache";
+import { isManualPlant, manualCategoryOf } from "@/lib/plant-categories";
 
 export const OCC_CATEGORIES: OccCategory[] = ["main", "staff", "shoe", "hr"];
 
@@ -17,6 +21,7 @@ export const OCC_CATEGORY_SHORT: Record<OccCategory, string> = {
   staff: "Staff Locker",
   shoe: "Shoe Locker",
   hr: "HR Locker",
+  idl: "IDL Locker",
 };
 
 export function normalizeLockerNumber(raw: string | null | undefined): string {
@@ -51,6 +56,8 @@ export function deriveOccCategory(raw: string | null | undefined): OccCategory |
 }
 
 /** Derive with a fallback for write paths that must always store something. */
-export function deriveOccCategoryOr(raw: string | null | undefined, fallback: OccCategory): OccCategory {
+export function deriveOccCategoryOr(raw: string | null | undefined, fallback: OccCategory, stored?: string | null): OccCategory {
+  // A plant with stored categories never looks at the number.
+  if (isManualPlant()) return manualCategoryOf(stored, fallback);
   return deriveOccCategory(raw) ?? fallback;
 }

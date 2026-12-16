@@ -106,7 +106,7 @@ export async function recordSwapHistory(
       .limit(1);
     category = anyRow && anyRow.length > 0 ? anyRow[0].category : null;
   }
-  category = deriveOccCategoryOr(lockerNumber, (category as OccCategory) ?? "main");
+  category = deriveOccCategoryOr(lockerNumber, (category as OccCategory) ?? "main", postSwapLocker.category);
 
   const { error: insErr } = await supabase.from("locker_occupancy").insert({
     category,
@@ -201,6 +201,7 @@ export async function syncTerminationToOccupancy(
   const category = deriveOccCategoryOr(
     locker.locker_number,
     (anyRow && anyRow.length > 0 ? (anyRow[0].category as OccCategory) : null) ?? "main",
+    (locker as { category?: string | null }).category,
   );
 
   // Guard: don't create a blank ghost row when there is no occupant data.

@@ -4,9 +4,15 @@
 // and re-visiting the Occupancy page instant.
 import { useEffect, useState } from "react";
 import { isOtherPlantRow, plantKey } from "@/lib/plant";
+import { plantCategories } from "@/lib/plant-categories";
 import { supabase } from "@/integrations/supabase/client";
 
-export type OccCategory = "main" | "staff" | "shoe" | "hr";
+export type OccCategory = "main" | "staff" | "shoe" | "hr" | "idl";
+
+/** Categories of the plant in use (the usual four in the original plant). */
+function cacheCategories(): OccCategory[] {
+  return plantCategories().map((c) => c.code);
+}
 
 export type OccupancyRow = {
   id: string;
@@ -40,10 +46,11 @@ const states: Record<OccCategory, State> = {
   staff: { data: null, loading: false, refreshing: false },
   shoe: { data: null, loading: false, refreshing: false },
   hr: { data: null, loading: false, refreshing: false },
+  idl: { data: null, loading: false, refreshing: false },
 };
 
 const subs: Record<OccCategory, Set<(s: State) => void>> = {
-  main: new Set(), staff: new Set(), shoe: new Set(), hr: new Set(),
+  main: new Set(), staff: new Set(), shoe: new Set(), hr: new Set(), idl: new Set(),
 };
 const fetchPromises: Partial<Record<OccCategory, Promise<void>>> = {};
 let channel: ReturnType<typeof supabase.channel> | null = null;
@@ -54,7 +61,7 @@ const STORAGE_PREFIX = "lockerops.occupancy.cache.v1.";
 const MAX_AGE_MS = 30 * 60 * 1000;
 // Skip silent background refetch when a category was fetched within this window.
 const FRESH_WINDOW_MS = 60 * 1000;
-const lastFetchAt: Record<OccCategory, number> = { main: 0, staff: 0, shoe: 0, hr: 0 };
+const lastFetchAt: Record<OccCategory, number> = { main: 0, staff: 0, shoe: 0, hr: 0, idl: 0 };
 function isFresh(cat: OccCategory) {
   return lastFetchAt[cat] > 0 && Date.now() - lastFetchAt[cat] < FRESH_WINDOW_MS;
 }
@@ -85,7 +92,7 @@ function clearStorage(cat?: OccCategory) {
       localStorage.removeItem(plantKey(STORAGE_PREFIX) + cat);
       return;
     }
-    for (const c of ["main", "staff", "shoe", "hr"] as OccCategory[]) {
+    for (const c of cacheCategories()) {
       localStorage.removeItem(plantKey(STORAGE_PREFIX) + c);
     }
   } catch { /* ignore storage errors */ }
@@ -160,7 +167,7 @@ async function fetchCat(cat: OccCategory, silent = false): Promise<void> {
 /** Kick off occupancy cache warm-up for one or more categories without
  *  mounting a component. Reads warm cache from localStorage first, then
  *  triggers a silent background refresh. */
-export function prefetchOccupancy(cats: OccCategory[] = ["main", "staff", "shoe", "hr"]) {
+export function prefetchOccupancy(cats: OccCategory[] = cacheCategories()) {
   if (typeof window === "undefined") return;
   startAuthRefresh();
   ensureChannel();
@@ -180,7 +187,7 @@ export function prefetchOccupancy(cats: OccCategory[] = ["main", "staff", "shoe"
 
 
 async function refetchAfterAuthReady() {
-  const cats = ["main", "staff", "shoe", "hr"] as OccCategory[];
+  const cats = cacheCategories();
   await Promise.all(cats.map((cat) => fetchPromises[cat]?.catch(() => {})));
   await Promise.all(
     cats
@@ -199,7 +206,7 @@ function startAuthRefresh() {
 
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT") {
-      for (const cat of ["main", "staff", "shoe", "hr"] as OccCategory[]) {
+      for (const cat of cacheCategories()) {
         states[cat] = { data: null, loading: false, refreshing: false };
         emit(cat);
       }
@@ -259,7 +266,7 @@ export function patchOccupancyInCache(rows: OccupancyRow[]) {
 /** Optimistically drop occupancy rows (by id) from every cached category. */
 export function removeOccupancyFromCache(ids: string[]) {
   const set = new Set(ids);
-  for (const c of ["main", "staff", "shoe", "hr"] as OccCategory[]) {
+  for (const c of cacheCategories()) {
     const cur = states[c]?.data;
     if (!cur) continue;
     const next = cur.filter((r) => !set.has(r.id));
@@ -271,7 +278,7 @@ export function removeOccupancyFromCache(ids: string[]) {
 }
 
 export function invalidateOccupancyCache(cat?: OccCategory) {
-  const cats: OccCategory[] = cat ? [cat] : ["main", "staff", "shoe", "hr"];
+  const cats: OccCategory[] = cat ? [cat] : cacheCategories();
   for (const c of cats) {
     // Silent refresh: keep existing rows visible and refetch in background,
     // so the tab doesn't flash a loading skeleton after every edit.
@@ -310,13 +317,13 @@ export function useOccupancy(cat: OccCategory) {
 /** Returns true when any occupancy category is doing a silent background
  *  refresh. Cheap subscription for header/status indicators. */
 export function useOccupancyRefreshing() {
-  const compute = () => (["main", "staff", "shoe", "hr"] as OccCategory[]).some((c) => states[c].refreshing);
+  const compute = () => (cacheCategories()).some((c) => states[c].refreshing);
   const [r, set] = useState(compute);
   useEffect(() => {
     const fn = () => set(compute());
-    for (const c of ["main", "staff", "shoe", "hr"] as OccCategory[]) subs[c].add(fn);
+    for (const c of cacheCategories()) subs[c].add(fn);
     fn();
-    return () => { for (const c of ["main", "staff", "shoe", "hr"] as OccCategory[]) subs[c].delete(fn); };
+    return () => { for (const c of cacheCategories()) subs[c].delete(fn); };
   }, []);
   return r;
 }

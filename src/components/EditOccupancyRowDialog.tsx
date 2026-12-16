@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { invalidateOccupancyCache, type OccupancyRow, type OccCategory } from "@/lib/occupancy-cache";
+import { isManualPlant, plantCategories } from "@/lib/plant-categories";
 
 interface EditProps {
   row: OccupancyRow | null;
@@ -152,10 +153,12 @@ export function EditOccupancyRowDialog({ row, onClose }: EditProps) {
             <Select value={form.category} onValueChange={(v) => setForm((f) => ({ ...f, category: v as OccCategory }))}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
+                {isManualPlant() ? plantCategories().map((c) => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>) : (<>
                 <SelectItem value="main">Full Lockers</SelectItem>
                 <SelectItem value="staff">Staff Lockers</SelectItem>
                 <SelectItem value="shoe">Shoe Lockers</SelectItem>
                 <SelectItem value="hr">HR Lockers</SelectItem>
+                </>)}
               </SelectContent>
             </Select>
           </Field>

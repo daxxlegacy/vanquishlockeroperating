@@ -2,6 +2,7 @@
 // One-time reconciliation tool: fixes drift between locker_occupancy and lockers.
 // Preview → Apply pattern. Operates across ALL categories (main, staff, shoe).
 import { deriveOccCategoryOr } from "@/lib/locker-category";
+import { isManualPlant } from "@/lib/plant-categories";
 import type { OccCategory } from "@/lib/occupancy-cache";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -353,7 +354,7 @@ export function SyncOccupancyDialog({
         // Skip if any active occupancy exists (Case A already handled mismatch)
         const hasActiveAny = occ.some((o) => o.locker_number === l.locker_number);
         if (hasActiveAny) continue;
-        const category = deriveOccCategoryOr(l.locker_number, (occCategoriesByNum.get(l.locker_number) as OccCategory) ?? "main");
+        const category = deriveOccCategoryOr(l.locker_number, (occCategoriesByNum.get(l.locker_number) as OccCategory) ?? "main", (l as { category?: string | null }).category);
         nextPlans.push({
           kind: "activate",
           occupancy_id: null,
@@ -617,8 +618,9 @@ export function SyncOccupancyDialog({
             Sync Occupancy with Lockers page
           </DialogTitle>
           <DialogDescription>
-            Scans every locker_occupancy category (Main, Staff, Shoe) against the Lockers page and
-            fixes drifted or missing records.
+            {isManualPlant()
+              ? "Scans every occupancy record against the Lockers page and fixes drifted or missing records."
+              : "Scans every locker_occupancy category (Main, Staff, Shoe) against the Lockers page and fixes drifted or missing records."}
           </DialogDescription>
         </DialogHeader>
 

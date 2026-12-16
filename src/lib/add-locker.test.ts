@@ -25,3 +25,11 @@ describe("Add Locker rules", () => {
     assert.deepEqual(["AA01", "2A", "1B", "A01", "1A", "10A"].sort(compareLockerNumbers), ["1A", "1B", "2A", "10A", "A01", "AA01"]);
   });
 });
+test("a plant with stored categories saves the chosen category and never derives one from the number", () => {
+  const stored = newLockerPayload("b13", "Block C", null, "idl");
+  assert.equal(stored.category, "idl");
+  assert.equal(stored.unit_type, null);
+  // The original plant sends no category at all, exactly as before.
+  assert.equal("category" in newLockerPayload("b13", "Location A", null), false);
+  assert.equal(newLockerPayload("b13", "Location A", null).unit_type, "Shoe Locker");
+});

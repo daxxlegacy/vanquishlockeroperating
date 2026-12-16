@@ -1,6 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { plantKey } from "@/lib/plant";
+import { isManualPlant, plantCategories, plantCategoryLabel } from "@/lib/plant-categories";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PageGuard } from "@/components/PageGuard";
 import { useEffect, useMemo, useState, memo, useRef } from "react";
@@ -130,6 +131,9 @@ function LockersPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [locFilter, setLocFilter] = useState("all");
   const [keyLockFilter, setKeyLockFilter] = useState("all");
+  // Plants that store the category on each locker can filter by it.
+  const manualCategories = isManualPlant() ? plantCategories() : null;
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [missingNidFilter, setMissingNidFilter] = useState(false);
   const [missingBadgeFilter, setMissingBadgeFilter] = useState(false);
   const [filtersHydrated, setFiltersHydrated] = useState(false);
@@ -199,13 +203,15 @@ function LockersPage() {
     statusFilter,
     locFilter,
     keyLockFilter,
+    ...(manualCategories ? { categoryFilter } : {}),
     missingNid: missingNidFilter,
     missingBadge: missingBadgeFilter,
     statusIn,
     locationIn,
     sortCol: sort?.col ?? "num",
     sortDir: sort?.dir ?? "asc",
-  }), [page, debouncedSearch, statusFilter, locFilter, keyLockFilter, missingNidFilter, missingBadgeFilter, statusIn, locationIn, sort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [page, debouncedSearch, statusFilter, locFilter, keyLockFilter, categoryFilter, missingNidFilter, missingBadgeFilter, statusIn, locationIn, sort]);
 
   const {
     rows: pageRows, total, missingNid: missingNidCount, missingBadge: missingBadgeCount,
@@ -217,7 +223,7 @@ function LockersPage() {
   // Reset to the first page whenever the result set changes shape.
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, statusFilter, locFilter, keyLockFilter, missingNidFilter, missingBadgeFilter, statusIn, locationIn, sort]);
+  }, [debouncedSearch, statusFilter, locFilter, keyLockFilter, categoryFilter, missingNidFilter, missingBadgeFilter, statusIn, locationIn, sort]);
 
   // Mirror current filter/sort state into the URL ?f= param for sharing.
   useEffect(() => {
@@ -254,6 +260,7 @@ function LockersPage() {
     statusFilter !== "all" ||
     locFilter !== "all" ||
     keyLockFilter !== "all" ||
+    categoryFilter !== "all" ||
     missingNidFilter ||
     missingBadgeFilter ||
     sort !== null ||
@@ -264,6 +271,7 @@ function LockersPage() {
     setStatusFilter("all");
     setLocFilter("all");
     setKeyLockFilter("all");
+    setCategoryFilter("all");
     setMissingNidFilter(false);
     setMissingBadgeFilter(false);
     setColFilters({});
@@ -282,6 +290,7 @@ function LockersPage() {
     return all.map((l) => ({
       "Locker Number": l.locker_number,
       "Location": l.location,
+      ...(manualCategories ? { "Category": plantCategoryLabel(l.category) } : {}),
       "Key Lock": l.key_lock ?? "",
       "Badge Number": l.badge_number ?? "",
       "National ID": canRevealNid ? (nidMap.get(l.id) ?? maskNationalId(l.national_id)) : fullyMaskNationalId(l.national_id),
@@ -423,6 +432,15 @@ function LockersPage() {
               {keyLocks.map((k) => <SelectItem key={k} value={k}>{k}</SelectItem>)}
             </SelectContent>
           </Select>
+          {manualCategories && (
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-full sm:w-44" aria-label="Category"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All categories</SelectItem>
+                {manualCategories.map((c) => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
 
           <Button
             variant={missingNidFilter ? "default" : "outline"}
@@ -639,6 +657,9 @@ function AddLockerDialog({
   const [keyLock, setKeyLock] = useState("none");
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Plants that store the category ask for it here; the first one (Full Locker) is the default.
+  const manualCategories = isManualPlant() ? plantCategories() : null;
+  const [category, setCategory] = useState<string>(manualCategories?.[0]?.code ?? "main");
   // A plant with no lockers yet has no locations to pick from, so its first one is typed in.
   const firstLocation = existingLocations.filter(Boolean).length === 0;
 
@@ -665,7 +686,7 @@ function AddLockerDialog({
         return;
       }
       const { data: inserted, error } = await supabase.from("lockers")
-        .insert(newLockerPayload(normalized, location.trim(), keyLock === "none" ? null : keyLock))
+        .insert(newLockerPayload(normalized, location.trim(), keyLock === "none" ? null : keyLock, manualCategories ? category : undefined))
         .select("*").single();
       if (error) {
         if (error.code === "23505") {
@@ -691,7 +712,7 @@ function AddLockerDialog({
       <form onSubmit={(e) => { e.preventDefault(); void handleSave(); }} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="add-locker-number">Locker Number *</Label>
-          <Input id="add-locker-number" value={number} onChange={(e) => { setNumber(e.target.value); setErrorMessage(null); }} placeholder="e.g. 12A, A01, LK01, AA01" required disabled={saving} />
+          <Input id="add-locker-number" value={number} onChange={(e) => { setNumber(e.target.value); setErrorMessage(null); }} placeholder={manualCategories ? "e.g. 12A, B13, AA1" : "e.g. 12A, A01, LK01, AA01"} required disabled={saving} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="add-locker-location">Location *</Label>
@@ -704,6 +725,15 @@ function AddLockerDialog({
           </Select>
           )}
         </div>
+        {manualCategories && (
+          <div className="space-y-2">
+            <Label htmlFor="add-locker-category">Category</Label>
+            <Select value={category} onValueChange={setCategory} disabled={saving}>
+              <SelectTrigger id="add-locker-category"><SelectValue /></SelectTrigger>
+              <SelectContent>{manualCategories.map((c) => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+        )}
         <div className="space-y-2">
           <Label htmlFor="add-locker-key">Key Lock</Label>
           <Select value={keyLock} onValueChange={setKeyLock} disabled={saving}>
