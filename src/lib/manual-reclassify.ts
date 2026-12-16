@@ -2,6 +2,7 @@
 // Rules for moving lockers between the categories of a plant that stores them
 // (Full Locker / IDL Locker): reading typed ranges and lists, and building the preview.
 import { compareLockerNumbers, lockerSortKey } from "@/lib/locker-utils";
+import { isDigitsOnlyNumber, lockerNumberWellFormed, RENTED_CATEGORY } from "@/lib/locker-number-format";
 
 export type ReclassifyCategory = { code: string; label: string };
 export type ReclassifyLocker = { id: string; locker_number: string; location: string; category: string | null };
@@ -18,7 +19,6 @@ export function normalizeReclassifyNumber(raw: unknown): string {
   return String(raw ?? "").replace(/\u2060/g, "").trim().toUpperCase().replace(/\s+/g, "");
 }
 
-const VALID_NUMBER = /^([0-9]+[A-Z]+|[A-Z]+[0-9]+)$/;
 
 /** Accepts a category code or its label, with or without the word "Locker". */
 export function matchReclassifyCategory(raw: unknown, categories: ReclassifyCategory[]): string | null {
@@ -33,11 +33,12 @@ export function matchReclassifyCategory(raw: unknown, categories: ReclassifyCate
  * new lines or spaces; "94A-138F" (or "94A to 138F") means every existing locker from
  * the first to the last in natural order.
  */
-export function expandLockerInput(text: string, lockers: { locker_number: string }[]): { numbers: string[]; problems: { lockerNumber: string; reason: string }[] } {
+export function expandLockerInput(text: string, lockers: { locker_number: string }[], rentedAllowed = false): { numbers: string[]; problems: { lockerNumber: string; reason: string }[] } {
   const numbers: string[] = [];
   const seen = new Set<string>();
   const problems: { lockerNumber: string; reason: string }[] = [];
   const add = (n: string) => { if (!seen.has(n)) { seen.add(n); numbers.push(n); } };
+  const valid = (n: string) => lockerNumberWellFormed(n, rentedAllowed);
   const sorted = [...lockers].sort((a, b) => compareLockerNumbers(a.locker_number, b.locker_number));
 
   for (const chunk of text.split(/[\n,;]+/)) {
@@ -47,10 +48,11 @@ export function expandLockerInput(text: string, lockers: { locker_number: string
     if (range) {
       let a = normalizeReclassifyNumber(range[1]);
       let b = normalizeReclassifyNumber(range[2]);
-      if (!VALID_NUMBER.test(a) || !VALID_NUMBER.test(b)) { problems.push({ lockerNumber: entry, reason: "Not a valid range" }); continue; }
-      if (lockerSortKey(a)[0] !== lockerSortKey(b)[0]) { problems.push({ lockerNumber: entry, reason: "Range must start and end in the same number series" }); continue; }
+      if (!valid(a) || !valid(b)) { problems.push({ lockerNumber: entry, reason: "Not a valid range" }); continue; }
+      // A range never mixes three-digit Rented numbers with digits+letters numbers.
+      if (lockerSortKey(a)[0] !== lockerSortKey(b)[0] || isDigitsOnlyNumber(a) !== isDigitsOnlyNumber(b)) { problems.push({ lockerNumber: entry, reason: "Range must start and end in the same number series" }); continue; }
       if (compareLockerNumbers(a, b) > 0) [a, b] = [b, a];
-      const inside = sorted.filter((l) => compareLockerNumbers(a, l.locker_number) <= 0 && compareLockerNumbers(l.locker_number, b) <= 0);
+      const inside = sorted.filter((l) => isDigitsOnlyNumber(l.locker_number) === isDigitsOnlyNumber(a) && compareLockerNumbers(a, l.locker_number) <= 0 && compareLockerNumbers(l.locker_number, b) <= 0);
       if (inside.length === 0) { problems.push({ lockerNumber: entry, reason: "No lockers in this range" }); continue; }
       for (const l of inside) add(normalizeReclassifyNumber(l.locker_number));
       continue;
@@ -58,7 +60,7 @@ export function expandLockerInput(text: string, lockers: { locker_number: string
     for (const word of entry.split(/\s+/)) {
       const n = normalizeReclassifyNumber(word);
       if (!n) continue;
-      if (!VALID_NUMBER.test(n)) { problems.push({ lockerNumber: word, reason: "Not a valid locker number" }); continue; }
+      if (!valid(n)) { problems.push({ lockerNumber: word, reason: "Not a valid locker number" }); continue; }
       add(n);
     }
   }
@@ -85,6 +87,10 @@ export function buildReclassifyPreview(requests: ReclassifyRequest[], lockers: R
     wanted.set(n, r.category);
     const locker = byNumber.get(n);
     if (!locker) { preview.notFound.push(n); continue; }
+    if (isDigitsOnlyNumber(n) && r.category !== RENTED_CATEGORY) {
+      preview.problems.push({ lockerNumber: n, reason: "A 3-digit locker number can only be a Rented Locker" });
+      continue;
+    }
     if (locker.category === r.category) preview.already.push(locker);
     else preview.moves.push({ locker, from: locker.category, to: r.category });
   }

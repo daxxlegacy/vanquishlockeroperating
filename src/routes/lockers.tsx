@@ -713,8 +713,10 @@ function AddLockerDialog({
   const handleSave = async () => {
     if (saving) return;
     const normalized = normalizedNewLockerNumber(number);
-    if (!validNewLockerNumber(normalized)) {
-      setErrorMessage("Enter a valid locker number, for example 12A or AA01");
+    if (!validNewLockerNumber(normalized, manualCategories ? category : undefined)) {
+      setErrorMessage(manualCategories && /^[0-9]+$/.test(normalized)
+        ? (category === "rented" ? "A Rented Locker number has exactly 3 digits, for example 001" : "A number made of digits only is for Rented Locker; add a letter, for example 12A")
+        : category === "rented" && manualCategories ? "Enter a valid locker number, for example 001" : "Enter a valid locker number, for example 12A or AA01");
       return;
     }
     if (firstLocation ? !location.trim() : !existingLocations.includes(location)) {
@@ -759,7 +761,7 @@ function AddLockerDialog({
       <form onSubmit={(e) => { e.preventDefault(); void handleSave(); }} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="add-locker-number">Locker Number *</Label>
-          <Input id="add-locker-number" value={number} onChange={(e) => { setNumber(e.target.value); setErrorMessage(null); }} placeholder={manualCategories ? "e.g. 12A, B13, AA1" : "e.g. 12A, A01, LK01, AA01"} required disabled={saving} />
+          <Input id="add-locker-number" value={number} onChange={(e) => { setNumber(e.target.value); setErrorMessage(null); }} placeholder={manualCategories ? (category === "rented" ? "e.g. 001" : "e.g. 12A, B13, AA1") : "e.g. 12A, A01, LK01, AA01"} required disabled={saving} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="add-locker-location">Location *</Label>

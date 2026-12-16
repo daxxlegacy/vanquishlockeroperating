@@ -2066,6 +2066,10 @@ export type Database = {
       }
       locker_change_admins: { Args: { _site_id?: string }; Returns: string[] }
       locker_facets: { Args: { _site_id?: string }; Returns: Json }
+      locker_number_format_ok: {
+        Args: { _number: string; _site_id: string }
+        Returns: boolean
+      }
       locker_sharers_masked_rows: {
         Args: { _site_id?: string }
         Returns: {

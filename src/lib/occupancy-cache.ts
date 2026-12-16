@@ -7,7 +7,7 @@ import { isOtherPlantRow, plantKey } from "@/lib/plant";
 import { plantCategories } from "@/lib/plant-categories";
 import { supabase } from "@/integrations/supabase/client";
 
-export type OccCategory = "main" | "staff" | "shoe" | "hr" | "idl";
+export type OccCategory = "main" | "staff" | "shoe" | "hr" | "idl" | "rented";
 
 /** Categories of the plant in use (the usual four in the original plant). */
 function cacheCategories(): OccCategory[] {
@@ -47,10 +47,11 @@ const states: Record<OccCategory, State> = {
   shoe: { data: null, loading: false, refreshing: false },
   hr: { data: null, loading: false, refreshing: false },
   idl: { data: null, loading: false, refreshing: false },
+  rented: { data: null, loading: false, refreshing: false },
 };
 
 const subs: Record<OccCategory, Set<(s: State) => void>> = {
-  main: new Set(), staff: new Set(), shoe: new Set(), hr: new Set(), idl: new Set(),
+  main: new Set(), staff: new Set(), shoe: new Set(), hr: new Set(), idl: new Set(), rented: new Set(),
 };
 const fetchPromises: Partial<Record<OccCategory, Promise<void>>> = {};
 let channel: ReturnType<typeof supabase.channel> | null = null;
@@ -61,7 +62,7 @@ const STORAGE_PREFIX = "lockerops.occupancy.cache.v1.";
 const MAX_AGE_MS = 30 * 60 * 1000;
 // Skip silent background refetch when a category was fetched within this window.
 const FRESH_WINDOW_MS = 60 * 1000;
-const lastFetchAt: Record<OccCategory, number> = { main: 0, staff: 0, shoe: 0, hr: 0, idl: 0 };
+const lastFetchAt: Record<OccCategory, number> = { main: 0, staff: 0, shoe: 0, hr: 0, idl: 0, rented: 0 };
 function isFresh(cat: OccCategory) {
   return lastFetchAt[cat] > 0 && Date.now() - lastFetchAt[cat] < FRESH_WINDOW_MS;
 }

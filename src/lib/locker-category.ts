@@ -22,6 +22,7 @@ export const OCC_CATEGORY_SHORT: Record<OccCategory, string> = {
   shoe: "Shoe Locker",
   hr: "HR Locker",
   idl: "IDL Locker",
+  rented: "Rented Locker",
 };
 
 export function normalizeLockerNumber(raw: string | null | undefined): string {

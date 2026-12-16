@@ -1,12 +1,14 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { deriveOccCategory, OCC_CATEGORY_SHORT } from "@/lib/locker-category";
+import { lockerNumberFitsCategory } from "@/lib/locker-number-format";
 
 export function normalizedNewLockerNumber(raw: string): string {
   return raw.trim().toUpperCase();
 }
 
-export function validNewLockerNumber(raw: string): boolean {
-  return /^([0-9]+[A-Z]+|[A-Z]+[0-9]+)$/.test(normalizedNewLockerNumber(raw));
+/** `storedCategory` is given only in plants that store the category; three digits fit Rented Locker only. */
+export function validNewLockerNumber(raw: string, storedCategory?: string): boolean {
+  return lockerNumberFitsCategory(normalizedNewLockerNumber(raw), storedCategory);
 }
 
 /**

@@ -133,8 +133,8 @@
 - [ ] Not done: Roster Sync and the Mednefits tab work on main occupants only; Lockers export still gives the main occupant's full ID to people allowed to see IDs (existing behaviour) - waits on Farid's decision.
 
 # Rented Locker, P3 without IDL, key locks (P2/P3)
-- [x] Step 1 preview sent (nothing changed): 90 Rented lockers 001–090, key lock rules cover every P2/P3 locker, no unmatched numbers.
-- [x] Farid: "Pull Lock" = P1's "Pull Key Lock Rectangle"; use that exact string.
-- [ ] Waiting on Farid: OK to apply.
-- [ ] Step 2: add 'rented' (P2), remove IDL from P3, allow 3-digit numbers for Rented in P2 only, create 001–090, set key locks, one audit entry per plant.
-- [ ] Step 3: verify and report with file and migration list.
+- [x] Preview approved; "Pull Lock" saved as P1's "Pull Key Lock Rectangle".
+- [x] Database 0022/0023: 'rented' category (P2), IDL removed from P3, 3-digit numbers for Rented only, 001-090 sort as one run.
+- [x] Data: 90 Rented lockers added; key locks set (P2 Walkway Café 198 Numeric Lock, 1st Floor 378 and Rented 90 Pull Key Lock Rectangle, P3 588 Pull Key Lock Rectangle); one audit entry per plant.
+- [x] Verified in P2, P3 and P1 in the preview; 67 rule tests pass.
+- [ ] Waiting on Farid: key lock for P2 Receiving (594, blank); units per cabinet for Rented and IDL; the IDL list.

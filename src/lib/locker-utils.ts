@@ -13,6 +13,9 @@ export function lockerSortKey(raw: string): (string | number)[] {
   const s = (raw ?? "").trim().toUpperCase();
   if (!s) return [9, s];
 
+  // digits only (Rented lockers 001-090): one run after every digits+letters number
+  if (/^\d+$/.test(s)) return [0, 1_000_000_000 + parseInt(s, 10), ""];
+
   // digits-first: 1A, 12B, 6378F
   let m = s.match(/^(\d+)([A-Z]*)$/);
   if (m) return [0, parseInt(m[1], 10), m[2]];

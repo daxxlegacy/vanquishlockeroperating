@@ -73,6 +73,7 @@ const CATEGORY_LABEL: Record<OccCategory, string> = {
   shoe: "Shoe Locker (Occupied + Shoe)",
   hr: "HR Locker (LK01–LK40)",
   idl: "IDL Locker",
+  rented: "Rented Locker",
 };
 
 /** Category name for messages: the plant's own label where categories are stored on the locker. */

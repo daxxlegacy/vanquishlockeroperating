@@ -59,7 +59,7 @@ export function ManualReclassifyTab() {
   };
 
   const previewTyped = () => {
-    const { numbers, problems } = expandLockerInput(text, live);
+    const { numbers, problems } = expandLockerInput(text, live, categories.some((c) => c.code === "rented"));
     if (numbers.length === 0 && problems.length === 0) { toast.error("Enter at least one locker number or range"); return; }
     show(numbers.map((n) => ({ lockerNumber: n, category: target })), problems, "typed list");
   };
@@ -126,6 +126,14 @@ export function ManualReclassifyTab() {
   };
 
   const list = (values: string[]) => values.slice(0, SHOWN).join(", ") + (values.length > SHOWN ? ` … and ${(values.length - SHOWN).toLocaleString()} more` : "");
+
+  if (categories.length < 2) {
+    return (
+      <Card className="p-5 text-sm text-muted-foreground" data-testid="reclassify-single">
+        This plant has only one category ({categories[0]?.label ?? "Full Locker"}), so there is nothing to move.
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-4">

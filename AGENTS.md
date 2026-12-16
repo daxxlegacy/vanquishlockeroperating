@@ -24,4 +24,5 @@
 - Switching plant reloads the page (one plant per cache); storage keys use `plantKey()`; live updates drop other plants' rows via `isOtherPlantRow()`.
 - Public QR pages use optional-plant routes (`/{-$plant}/...`; P1 bare, others `/p2`, `/p3`) and send `site` to the edge functions, which default to P1.
 - Categories: `src/lib/plant-categories.ts`; standard plants derive them, manual plants store `lockers.category` (triggers validate and copy it to occupancy; only `reclassify_lockers` changes it).
+- Locker number formats: `src/lib/locker-number-format.ts` and SQL `locker_number_format_ok()`; digits-only numbers are valid only where the plant has the `rented` category, enforced by the `lockers_manual_category` trigger, and sort as one run after digits+letters in both `locker_sort_text` and `lockerSortKey` (reindex if the SQL changes).
 - Shared lockers: `locker_sharers` is closed to users; read via `locker_sharers_masked_rows()`, write via sharer RPCs, limits in triggers; gate UI on `sharedLockersAllowed()`; P1 SQL and `terminate_locker_atomic` stay untouched.

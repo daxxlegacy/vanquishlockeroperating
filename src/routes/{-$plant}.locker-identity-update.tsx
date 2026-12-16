@@ -1,6 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { isKnownPublicPlantParam, publicPlantCode } from "@/lib/plant";
+import { lockerNumberWellFormed, plantCodeHasRentedLockers } from "@/lib/locker-number-format";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,10 +30,12 @@ export const Route = createFileRoute("/{-$plant}/locker-identity-update")({
   component: LockerIdentityUpdatePage,
 });
 
-const lockerRe = /^([0-9]+[A-Z]+|[A-Z]+[0-9]+)$/;
+// Three-digit numbers (001) are accepted only in the plant that has Rented lockers.
+const lockerOk = (v: string) => lockerNumberWellFormed(v, plantCodeHasRentedLockers(publicPlantCode()));
 
 const ERR = {
   lockerFormat: "Nombor loker mesti digit+huruf (cth. 1411E) atau huruf+digit (cth. B08).",
+  lockerFormatRented: "Nombor loker mesti digit+huruf (cth. 139A), huruf+digit (cth. B08) atau tepat 3 digit (cth. 001).",
   badge: "Sila masukkan nombor pekerja / badge anda.",
   name: "Sila masukkan nama penuh anda.",
   stillUsing: "Sila jawab sama ada anda masih menggunakan loker ini.",
@@ -78,7 +81,7 @@ function LockerIdentityUpdatePage() {
     setError(null);
 
     const schema = z.object({
-      locker: z.string().regex(lockerRe, ERR.lockerFormat),
+      locker: z.string().refine(lockerOk, lockerOk("001") ? ERR.lockerFormatRented : ERR.lockerFormat),
       badge: z.string().trim().min(1, ERR.badge).max(60),
       name: z.string().trim().min(1, ERR.name).max(120),
       still: z.boolean({ invalid_type_error: ERR.stillUsing, required_error: ERR.stillUsing }),
@@ -97,8 +100,8 @@ function LockerIdentityUpdatePage() {
     }
 
     const others = otherLockers.map((v) => v.trim().toUpperCase()).filter((v) => v.length > 0);
-    if (duplicateMode && others.some((v) => !lockerRe.test(v))) {
-      setError(ERR.lockerFormat);
+    if (duplicateMode && others.some((v) => !lockerOk(v))) {
+      setError(lockerOk("001") ? ERR.lockerFormatRented : ERR.lockerFormat);
       return;
     }
 

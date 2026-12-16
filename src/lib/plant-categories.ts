@@ -5,11 +5,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import { currentPlantId } from "@/lib/plant";
 
-export type CategoryCode = "main" | "staff" | "shoe" | "hr" | "idl";
+export type CategoryCode = "main" | "staff" | "shoe" | "hr" | "idl" | "rented";
 export type PlantCategory = { code: CategoryCode; label: string; sortOrder: number; unitsPerCabinet: number | null };
 export type PlantCategoryConfig = { plantId: string | null; scheme: "standard" | "manual"; categories: PlantCategory[]; /** One locker may be used by two people in this plant. */ allowShared: boolean };
 
-const CODES: readonly CategoryCode[] = ["main", "staff", "shoe", "hr", "idl"];
+const CODES: readonly CategoryCode[] = ["main", "staff", "shoe", "hr", "idl", "rented"];
 
 export const STANDARD_CATEGORIES: PlantCategory[] = [
   { code: "main", label: "Full Locker", sortOrder: 1, unitsPerCabinet: 18 },
@@ -81,13 +81,18 @@ export function plantCategoryLabel(code: string | null | undefined): string {
   if (!code) return "—";
   return plantCategories().find((c) => c.code === code)?.label
     ?? STANDARD_CATEGORIES.find((c) => c.code === code)?.label
-    ?? (code === "idl" ? "IDL Locker" : code);
+    ?? (code === "idl" ? "IDL Locker" : code === "rented" ? "Rented Locker" : code);
 }
 
 /** Stored category of a locker in a manual plant: the stored value, else the given one, else the plant's first. */
 export function manualCategoryOf(stored: string | null | undefined, fallback: string | null | undefined, categories: PlantCategory[] = plantCategories()): CategoryCode {
   const has = (v: string | null | undefined) => categories.find((c) => c.code === v)?.code;
   return has(stored) ?? has(fallback) ?? categories[0]?.code ?? "main";
+}
+
+/** True when the plant in use has the Rented Locker category, whose lockers use plain 3-digit numbers. */
+export function plantHasRentedLockers(): boolean {
+  return isManualPlant() && plantCategories().some((c) => c.code === "rented");
 }
 
 export function hasPlantCategoryConfig(plantId: string): boolean {
