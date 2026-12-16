@@ -26,6 +26,7 @@ export type Database = {
           prior_status: string | null
           row_label: string | null
           run_id: string
+          site_id: string
           succeeded: boolean
           termination_id: string | null
         }
@@ -41,6 +42,7 @@ export type Database = {
           prior_status?: string | null
           row_label?: string | null
           run_id: string
+          site_id?: string
           succeeded?: boolean
           termination_id?: string | null
         }
@@ -55,6 +57,7 @@ export type Database = {
           prior_status?: string | null
           row_label?: string | null
           run_id?: string
+          site_id?: string
           succeeded?: boolean
           termination_id?: string | null
         }
@@ -64,6 +67,13 @@ export type Database = {
             columns: ["run_id"]
             isOneToOne: false
             referencedRelation: "automation_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_run_items_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
             referencedColumns: ["id"]
           },
         ]
@@ -79,6 +89,7 @@ export type Database = {
           filename: string | null
           id: string
           reason: string | null
+          site_id: string
           task_type: string
           terminated_count: number
           termination_date: string | null
@@ -96,6 +107,7 @@ export type Database = {
           filename?: string | null
           id?: string
           reason?: string | null
+          site_id?: string
           task_type?: string
           terminated_count?: number
           termination_date?: string | null
@@ -112,13 +124,22 @@ export type Database = {
           filename?: string | null
           id?: string
           reason?: string | null
+          site_id?: string
           task_type?: string
           terminated_count?: number
           termination_date?: string | null
           undone_at?: string | null
           undone_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "automation_runs_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       deletion_audit: {
         Row: {
@@ -134,6 +155,7 @@ export type Database = {
           locker_id: string | null
           locker_number: string | null
           reason: string
+          site_id: string
           undone_at: string | null
           undone_by: string | null
         }
@@ -151,6 +173,7 @@ export type Database = {
           locker_id?: string | null
           locker_number?: string | null
           reason: string
+          site_id?: string
           undone_at?: string | null
           undone_by?: string | null
         }
@@ -167,10 +190,19 @@ export type Database = {
           locker_id?: string | null
           locker_number?: string | null
           reason?: string
+          site_id?: string
           undone_at?: string | null
           undone_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "deletion_audit_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       duplicate_resolution_requests: {
         Row: {
@@ -183,6 +215,7 @@ export type Database = {
           id: string
           locker_numbers: string[]
           resolved_at: string | null
+          site_id: string
           target_url: string | null
         }
         ComputedFields: never
@@ -196,6 +229,7 @@ export type Database = {
           id?: string
           locker_numbers?: string[]
           resolved_at?: string | null
+          site_id?: string
           target_url?: string | null
         }
         Update: {
@@ -208,9 +242,18 @@ export type Database = {
           id?: string
           locker_numbers?: string[]
           resolved_at?: string | null
+          site_id?: string
           target_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "duplicate_resolution_requests_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       faq_assistant_log: {
         Row: {
@@ -219,6 +262,7 @@ export type Database = {
           id: string
           ip_address: unknown
           question: string
+          site_id: string
         }
         ComputedFields: never
         Insert: {
@@ -227,6 +271,7 @@ export type Database = {
           id?: string
           ip_address?: unknown
           question: string
+          site_id?: string
         }
         Update: {
           answer?: string | null
@@ -234,8 +279,17 @@ export type Database = {
           id?: string
           ip_address?: unknown
           question?: string
+          site_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "faq_assistant_log_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       locker_change_log: {
         Row: {
@@ -249,6 +303,7 @@ export type Database = {
           locker_number: string
           new_value: string | null
           old_value: string | null
+          site_id: string
           source: string
         }
         ComputedFields: never
@@ -263,6 +318,7 @@ export type Database = {
           locker_number: string
           new_value?: string | null
           old_value?: string | null
+          site_id?: string
           source?: string
         }
         Update: {
@@ -276,9 +332,18 @@ export type Database = {
           locker_number?: string
           new_value?: string | null
           old_value?: string | null
+          site_id?: string
           source?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "locker_change_log_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       locker_identity_claims: {
         Row: {
@@ -295,6 +360,7 @@ export type Database = {
           other_locker_numbers: string[] | null
           reviewed_at: string | null
           reviewed_by: string | null
+          site_id: string
           source: string | null
           status: Database["public"]["Enums"]["locker_claim_status"]
           still_using: boolean | null
@@ -315,6 +381,7 @@ export type Database = {
           other_locker_numbers?: string[] | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          site_id?: string
           source?: string | null
           status?: Database["public"]["Enums"]["locker_claim_status"]
           still_using?: boolean | null
@@ -334,12 +401,21 @@ export type Database = {
           other_locker_numbers?: string[] | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          site_id?: string
           source?: string | null
           status?: Database["public"]["Enums"]["locker_claim_status"]
           still_using?: boolean | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "locker_identity_claims_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       locker_location_relocation_audit: {
         Row: {
@@ -352,6 +428,7 @@ export type Database = {
           locker_number: string
           new_location: string
           old_location: string
+          site_id: string
         }
         ComputedFields: never
         Insert: {
@@ -364,6 +441,7 @@ export type Database = {
           locker_number: string
           new_location: string
           old_location: string
+          site_id?: string
         }
         Update: {
           batch_id?: string
@@ -375,8 +453,16 @@ export type Database = {
           locker_number?: string
           new_location?: string
           old_location?: string
+          site_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "locker_location_relocation_audit_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "relocation_batch_fk"
             columns: ["batch_id"]
@@ -394,6 +480,7 @@ export type Database = {
           locker_count: number
           performed_by: string
           performed_by_email: string
+          site_id: string
           verification: NonNullable<Json>
         }
         ComputedFields: never
@@ -404,6 +491,7 @@ export type Database = {
           locker_count: number
           performed_by: string
           performed_by_email: string
+          site_id?: string
           verification?: NonNullable<Json>
         }
         Update: {
@@ -413,9 +501,18 @@ export type Database = {
           locker_count?: number
           performed_by?: string
           performed_by_email?: string
+          site_id?: string
           verification?: NonNullable<Json>
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "locker_location_relocation_batches_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       locker_lookup_attempts: {
         Row: {
@@ -427,6 +524,7 @@ export type Database = {
           locker_number: string | null
           owner_badge_snapshot: string | null
           owner_name_snapshot: string | null
+          site_id: string
           success: boolean
         }
         ComputedFields: never
@@ -439,6 +537,7 @@ export type Database = {
           locker_number?: string | null
           owner_badge_snapshot?: string | null
           owner_name_snapshot?: string | null
+          site_id?: string
           success?: boolean
         }
         Update: {
@@ -450,9 +549,18 @@ export type Database = {
           locker_number?: string | null
           owner_badge_snapshot?: string | null
           owner_name_snapshot?: string | null
+          site_id?: string
           success?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "locker_lookup_attempts_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       locker_number_rename_audit: {
         Row: {
@@ -463,6 +571,7 @@ export type Database = {
           mapping: NonNullable<Json>
           performed_by: string
           performed_by_email: string
+          site_id: string
           verification: NonNullable<Json>
         }
         ComputedFields: never
@@ -474,6 +583,7 @@ export type Database = {
           mapping: NonNullable<Json>
           performed_by: string
           performed_by_email: string
+          site_id?: string
           verification?: NonNullable<Json>
         }
         Update: {
@@ -484,9 +594,18 @@ export type Database = {
           mapping?: NonNullable<Json>
           performed_by?: string
           performed_by_email?: string
+          site_id?: string
           verification?: NonNullable<Json>
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "locker_number_rename_audit_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       locker_occupancy: {
         Row: {
@@ -508,6 +627,7 @@ export type Database = {
           reason_category: string | null
           reason_code: string | null
           remarks: string | null
+          site_id: string
           source_filename: string | null
           status: string | null
           termination_date: string | null
@@ -535,6 +655,7 @@ export type Database = {
           reason_category?: string | null
           reason_code?: string | null
           remarks?: string | null
+          site_id?: string
           source_filename?: string | null
           status?: string | null
           termination_date?: string | null
@@ -561,6 +682,7 @@ export type Database = {
           reason_category?: string | null
           reason_code?: string | null
           remarks?: string | null
+          site_id?: string
           source_filename?: string | null
           status?: string | null
           termination_date?: string | null
@@ -568,7 +690,15 @@ export type Database = {
           updated_at?: string
           work_location?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "locker_occupancy_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lockers: {
         Row: {
@@ -589,6 +719,7 @@ export type Database = {
           physical_key_status: Database["public"]["Enums"]["key_status"] | null
           remark: string | null
           row_label: string | null
+          site_id: string
           spare_key_status: Database["public"]["Enums"]["key_status"] | null
           status: Database["public"]["Enums"]["locker_status"]
           unit_type: string | null
@@ -614,6 +745,7 @@ export type Database = {
           physical_key_status?: Database["public"]["Enums"]["key_status"] | null
           remark?: string | null
           row_label?: string | null
+          site_id?: string
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
           status?: Database["public"]["Enums"]["locker_status"]
           unit_type?: string | null
@@ -638,18 +770,28 @@ export type Database = {
           physical_key_status?: Database["public"]["Enums"]["key_status"] | null
           remark?: string | null
           row_label?: string | null
+          site_id?: string
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
           status?: Database["public"]["Enums"]["locker_status"]
           unit_type?: string | null
           updated_at?: string
           work_location?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "lockers_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       map_layouts: {
         Row: {
           id: string
           layout: NonNullable<Json>
+          site_id: string
           updated_at: string
           updated_by: string | null
         }
@@ -657,22 +799,33 @@ export type Database = {
         Insert: {
           id: string
           layout: NonNullable<Json>
+          site_id?: string
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           id?: string
           layout?: NonNullable<Json>
+          site_id?: string
           updated_at?: string
           updated_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "map_layouts_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: true
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       national_id_access_log: {
         Row: {
           accessed_at: string
           id: string
           record_id: string
+          site_id: string
           table_name: string
           user_id: string
         }
@@ -681,6 +834,7 @@ export type Database = {
           accessed_at?: string
           id?: string
           record_id: string
+          site_id?: string
           table_name: string
           user_id: string
         }
@@ -688,10 +842,19 @@ export type Database = {
           accessed_at?: string
           id?: string
           record_id?: string
+          site_id?: string
           table_name?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "national_id_access_log_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -715,6 +878,34 @@ export type Database = {
         }
         Relationships: []
       }
+      sites: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       status_change_log: {
         Row: {
           changed_by: string
@@ -725,6 +916,7 @@ export type Database = {
           locker_number: string
           new_status: string
           previous_status: string | null
+          site_id: string
           source: string
         }
         ComputedFields: never
@@ -737,6 +929,7 @@ export type Database = {
           locker_number: string
           new_status: string
           previous_status?: string | null
+          site_id?: string
           source?: string
         }
         Update: {
@@ -748,9 +941,18 @@ export type Database = {
           locker_number?: string
           new_status?: string
           previous_status?: string | null
+          site_id?: string
           source?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "status_change_log_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       support_bulk_actions: {
         Row: {
@@ -763,6 +965,7 @@ export type Database = {
           performed_by: string
           performed_by_email: string | null
           previous_status: string | null
+          site_id: string
           ticket_ids: string[]
           ticket_numbers: string[]
         }
@@ -777,6 +980,7 @@ export type Database = {
           performed_by: string
           performed_by_email?: string | null
           previous_status?: string | null
+          site_id?: string
           ticket_ids?: string[]
           ticket_numbers?: string[]
         }
@@ -790,10 +994,19 @@ export type Database = {
           performed_by?: string
           performed_by_email?: string | null
           previous_status?: string | null
+          site_id?: string
           ticket_ids?: string[]
           ticket_numbers?: string[]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "support_bulk_actions_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       support_request_replies: {
         Row: {
@@ -806,6 +1019,7 @@ export type Database = {
           id: string
           message: string
           request_id: string
+          site_id: string
         }
         ComputedFields: never
         Insert: {
@@ -818,6 +1032,7 @@ export type Database = {
           id?: string
           message: string
           request_id: string
+          site_id?: string
         }
         Update: {
           attachment_path?: string | null
@@ -829,6 +1044,7 @@ export type Database = {
           id?: string
           message?: string
           request_id?: string
+          site_id?: string
         }
         Relationships: [
           {
@@ -836,6 +1052,13 @@ export type Database = {
             columns: ["request_id"]
             isOneToOne: false
             referencedRelation: "support_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_request_replies_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
             referencedColumns: ["id"]
           },
         ]
@@ -853,6 +1076,7 @@ export type Database = {
           request_type: Database["public"]["Enums"]["support_request_type"]
           resolved_at: string | null
           resolved_by: string | null
+          site_id: string
           status: Database["public"]["Enums"]["support_request_status"]
           ticket_number: string
           updated_at: string
@@ -870,6 +1094,7 @@ export type Database = {
           request_type: Database["public"]["Enums"]["support_request_type"]
           resolved_at?: string | null
           resolved_by?: string | null
+          site_id?: string
           status?: Database["public"]["Enums"]["support_request_status"]
           ticket_number?: string
           updated_at?: string
@@ -886,11 +1111,20 @@ export type Database = {
           request_type?: Database["public"]["Enums"]["support_request_type"]
           resolved_at?: string | null
           resolved_by?: string | null
+          site_id?: string
           status?: Database["public"]["Enums"]["support_request_status"]
           ticket_number?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "support_requests_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       terminations: {
         Row: {
@@ -909,6 +1143,7 @@ export type Database = {
           reason_code: string | null
           reason_detail: string | null
           row_label: string | null
+          site_id: string
           terminated_by: string
           terminated_by_email: string | null
           termination_date: string
@@ -933,6 +1168,7 @@ export type Database = {
           reason_code?: string | null
           reason_detail?: string | null
           row_label?: string | null
+          site_id?: string
           terminated_by: string
           terminated_by_email?: string | null
           termination_date: string
@@ -956,6 +1192,7 @@ export type Database = {
           reason_code?: string | null
           reason_detail?: string | null
           row_label?: string | null
+          site_id?: string
           terminated_by?: string
           terminated_by_email?: string | null
           termination_date?: string
@@ -963,7 +1200,15 @@ export type Database = {
           undone_at?: string | null
           undone_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "terminations_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       transfer_swap_history: {
         Row: {
@@ -982,6 +1227,7 @@ export type Database = {
           other_locker_number: string | null
           performed_by: string | null
           performed_by_email: string | null
+          site_id: string
           updated_at: string
         }
         ComputedFields: never
@@ -1001,6 +1247,7 @@ export type Database = {
           other_locker_number?: string | null
           performed_by?: string | null
           performed_by_email?: string | null
+          site_id?: string
           updated_at?: string
         }
         Update: {
@@ -1019,9 +1266,18 @@ export type Database = {
           other_locker_number?: string | null
           performed_by?: string | null
           performed_by_email?: string | null
+          site_id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "transfer_swap_history_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       transfer_swap_history_clears: {
         Row: {
@@ -1031,6 +1287,7 @@ export type Database = {
           performed_by: string
           performed_by_email: string | null
           removed_count: number
+          site_id: string
           to_date: string
         }
         ComputedFields: never
@@ -1041,6 +1298,7 @@ export type Database = {
           performed_by: string
           performed_by_email?: string | null
           removed_count?: number
+          site_id?: string
           to_date: string
         }
         Update: {
@@ -1050,9 +1308,18 @@ export type Database = {
           performed_by?: string
           performed_by_email?: string | null
           removed_count?: number
+          site_id?: string
           to_date?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "transfer_swap_history_clears_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       upload_history: {
         Row: {
@@ -1062,6 +1329,7 @@ export type Database = {
           id: string
           resigned_count: number | null
           rows_processed: number | null
+          site_id: string
           uploaded_by: string | null
         }
         ComputedFields: never
@@ -1072,6 +1340,7 @@ export type Database = {
           id?: string
           resigned_count?: number | null
           rows_processed?: number | null
+          site_id?: string
           uploaded_by?: string | null
         }
         Update: {
@@ -1081,9 +1350,18 @@ export type Database = {
           id?: string
           resigned_count?: number | null
           rows_processed?: number | null
+          site_id?: string
           uploaded_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "upload_history_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_permissions: {
         Row: {
@@ -1129,6 +1407,46 @@ export type Database = {
         }
         Relationships: []
       }
+      user_site_access: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          id: string
+          site_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          site_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          site_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_site_access_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_site_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       locker_occupancy_masked: {
@@ -1151,6 +1469,7 @@ export type Database = {
           reason_category: string | null
           reason_code: string | null
           remarks: string | null
+          site_id: string | null
           source_filename: string | null
           status: string | null
           termination_date: string | null
@@ -1178,6 +1497,7 @@ export type Database = {
           reason_category?: string | null
           reason_code?: string | null
           remarks?: string | null
+          site_id?: string | null
           source_filename?: string | null
           status?: string | null
           termination_date?: string | null
@@ -1204,6 +1524,7 @@ export type Database = {
           reason_category?: string | null
           reason_code?: string | null
           remarks?: string | null
+          site_id?: string | null
           source_filename?: string | null
           status?: string | null
           termination_date?: string | null
@@ -1211,7 +1532,15 @@ export type Database = {
           updated_at?: string | null
           work_location?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "locker_occupancy_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lockers_masked: {
         Row: {
@@ -1232,6 +1561,7 @@ export type Database = {
           physical_key_status: Database["public"]["Enums"]["key_status"] | null
           remark: string | null
           row_label: string | null
+          site_id: string | null
           spare_key_status: Database["public"]["Enums"]["key_status"] | null
           status: Database["public"]["Enums"]["locker_status"] | null
           unit_type: string | null
@@ -1257,6 +1587,7 @@ export type Database = {
           physical_key_status?: Database["public"]["Enums"]["key_status"] | null
           remark?: string | null
           row_label?: string | null
+          site_id?: string | null
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
           status?: Database["public"]["Enums"]["locker_status"] | null
           unit_type?: string | null
@@ -1281,18 +1612,32 @@ export type Database = {
           physical_key_status?: Database["public"]["Enums"]["key_status"] | null
           remark?: string | null
           row_label?: string | null
+          site_id?: string | null
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
           status?: Database["public"]["Enums"]["locker_status"] | null
           unit_type?: string | null
           updated_at?: string | null
           work_location?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "lockers_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
       add_support_ticket_reply_public: {
-        Args: { _badge: string; _message: string; _ticket: string }
+        Args: {
+          _badge: string
+          _message: string
+          _site_code?: string
+          _ticket: string
+        }
         Returns: string
       }
       approve_duplicate_resolution: {
@@ -1305,6 +1650,7 @@ export type Database = {
           _full_name: string
           _locker_numbers: string[]
           _notes: string
+          _site_id?: string
         }
         Returns: string
       }
@@ -1312,6 +1658,7 @@ export type Database = {
       bulk_status_locker_change: {
         Args: {
           _number: string
+          _site_id?: string
           _status: Database["public"]["Enums"]["locker_status"]
         }
         Returns: {
@@ -1332,6 +1679,7 @@ export type Database = {
           physical_key_status: Database["public"]["Enums"]["key_status"] | null
           remark: string | null
           row_label: string | null
+          site_id: string
           spare_key_status: Database["public"]["Enums"]["key_status"] | null
           status: Database["public"]["Enums"]["locker_status"]
           unit_type: string | null
@@ -1346,15 +1694,20 @@ export type Database = {
         }
       }
       can_access_lockers: { Args: { _user_id: string }; Returns: boolean }
+      can_access_ticket_attachment: {
+        Args: { _name: string }
+        Returns: boolean
+      }
       can_view_national_id: { Args: { _user_id: string }; Returns: boolean }
-      count_occupancy_drift: { Args: Record<PropertyKey, never>; Returns: Json }
+      count_occupancy_drift: { Args: { _site_id?: string }; Returns: Json }
+      default_site_id: { Args: Record<PropertyKey, never>; Returns: string }
       delete_terminated_occupancy_rows: {
         Args: { ids: string[] }
         Returns: number
       }
       derive_occ_category: { Args: { _raw: string }; Returns: string }
       find_duplicate_active_occupants: {
-        Args: Record<PropertyKey, never>
+        Args: { _site_id?: string }
         Returns: {
           badge_key: string
           badge_number: string
@@ -1368,7 +1721,7 @@ export type Database = {
         }[]
       }
       find_duplicate_terminated: {
-        Args: { match_by?: string }
+        Args: { _site_id?: string; match_by?: string }
         Returns: {
           badge_number: string
           created_at: string
@@ -1386,11 +1739,11 @@ export type Database = {
         Returns: string
       }
       get_support_ticket_public: {
-        Args: { _badge: string; _ticket: string }
+        Args: { _badge: string; _site_code?: string; _ticket: string }
         Returns: Json
       }
       get_termination_history_masked: {
-        Args: { _locker_number: string }
+        Args: { _locker_number: string; _site_id?: string }
         Returns: Json
       }
       has_permission: {
@@ -1407,6 +1760,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_site_access: { Args: { _site_id: string }; Returns: boolean }
       insert_terminated_occupancy_if_absent: {
         Args: { _row: Json }
         Returns: {
@@ -1428,6 +1782,7 @@ export type Database = {
           reason_category: string | null
           reason_code: string | null
           remarks: string | null
+          site_id: string
           source_filename: string | null
           status: string | null
           termination_date: string | null
@@ -1442,19 +1797,28 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      locker_change_admins: {
+      list_my_sites: {
         Args: Record<PropertyKey, never>
-        Returns: string[]
+        Returns: {
+          code: string
+          id: string
+          locker_count: number
+          name: string
+          occupant_count: number
+          sort_order: number
+        }[]
       }
-      locker_facets: { Args: Record<PropertyKey, never>; Returns: Json }
+      locker_change_admins: { Args: { _site_id?: string }; Returns: string[] }
+      locker_facets: { Args: { _site_id?: string }; Returns: Json }
       locker_sort_text: { Args: { _raw: string }; Returns: string }
       lookup_ip_needs_review: {
-        Args: { _at: string; _ip: string }
+        Args: { _at: string; _ip: string; _site_id?: string }
         Returns: boolean
       }
       mask_locker_change_nid: { Args: { v: string }; Returns: string }
       mask_national_id: { Args: { _nid: string }; Returns: string }
-      occupancy_facets: { Args: Record<PropertyKey, never>; Returns: Json }
+      occupancy_facets: { Args: { _site_id?: string }; Returns: Json }
+      resolve_site: { Args: { _site_id?: string }; Returns: string }
       reveal_national_id: {
         Args: { _record_id: string; _table_name: string }
         Returns: string
@@ -1469,6 +1833,7 @@ export type Database = {
           _offset?: number
           _recent?: boolean
           _search?: string
+          _site_id?: string
         }
         Returns: Json
       }
@@ -1482,6 +1847,7 @@ export type Database = {
           _missing_nid?: boolean
           _offset?: number
           _search?: string
+          _site_id?: string
           _sort_col?: string
           _sort_dir?: string
           _status?: string
@@ -1496,6 +1862,7 @@ export type Database = {
           _offset?: number
           _result?: string
           _search?: string
+          _site_id?: string
         }
         Returns: Json
       }
@@ -1507,6 +1874,7 @@ export type Database = {
           _offset?: number
           _reason?: string
           _search?: string
+          _site_id?: string
           _sort_col?: string
           _sort_dir?: string
           _status?: string
@@ -1532,12 +1900,14 @@ export type Database = {
           _location?: string
           _offset?: number
           _search?: string
+          _site_id?: string
           _spare?: string
         }
         Returns: Json
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      site_id_from_code: { Args: { _code: string }; Returns: string }
       submit_locker_identity_claim: {
         Args: {
           _badge_number: string
@@ -1548,6 +1918,7 @@ export type Database = {
           _location: string
           _locker_number: string
           _other_locker_numbers: string[]
+          _site_code?: string
           _source?: string
           _still_using: boolean
         }
@@ -1562,6 +1933,7 @@ export type Database = {
           _message: string
           _name: string
           _request_type: Database["public"]["Enums"]["support_request_type"]
+          _site_code?: string
         }
         Returns: Json
       }
@@ -1592,6 +1964,7 @@ export type Database = {
         Args: { _from_id: string; _old_action: string; _to_id: string }
         Returns: Json
       }
+      user_site_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
     Enums: {
       app_permission:
