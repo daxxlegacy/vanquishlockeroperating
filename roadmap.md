@@ -1,6 +1,6 @@
 # Multi-site support (P1 / P2 / P3)
 - [x] Phase 1 read-only audit and plan reported; baseline row counts captured (lockers 11,499 incl. 9 soft-deleted, occupancy 11,935, terminations 2,622). Nothing changed.
-- [ ] Phase 2 database (sites, site_id backfill to P1, per-site uniqueness, user_site_access, RLS/RPC/trigger scoping) — waits for Farid's OK and his answers on the old-uniqueness timing, who may grant site access, and the first-admin account.
+- [ ] Phase 2 database (sites, site_id backfill to P1, per-site uniqueness, user_site_access, RLS/RPC/trigger scoping) — answers received: old one-number-overall rule is removed IN Phase 2 (live roster upload fails until Phase 3 is published); any admin may grant any site to anyone; farid@vanquishcapitalsb.com gets P1+P2+P3. Still waits for Farid's explicit OK to start.
 - [ ] Phase 3 app (site chooser, header switch, per-site caches/queries/backups, /p2 and /p3 public pages and QR codes, Admin site access) — waits for Phase 2 sign-off.
 
 # Simplify Admin sections
