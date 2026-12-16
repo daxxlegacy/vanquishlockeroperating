@@ -134,6 +134,7 @@
 
 # Rented Locker, P3 without IDL, key locks (P2/P3)
 - [x] Step 1 preview sent (nothing changed): 90 Rented lockers 001–090, key lock rules cover every P2/P3 locker, no unmatched numbers.
-- [ ] Waiting on Farid: OK to apply, and whether "Pull Lock" is the same lock as P1's "Pull Key Lock Rectangle".
+- [x] Farid: "Pull Lock" = P1's "Pull Key Lock Rectangle"; use that exact string.
+- [ ] Waiting on Farid: OK to apply.
 - [ ] Step 2: add 'rented' (P2), remove IDL from P3, allow 3-digit numbers for Rented in P2 only, create 001–090, set key locks, one audit entry per plant.
 - [ ] Step 3: verify and report with file and migration list.
