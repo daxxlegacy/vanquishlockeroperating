@@ -59,7 +59,8 @@ export async function loadReconcileState<T>(): Promise<T | null> {
   return value;
 }
 
-export async function clearReconcileState(): Promise<void> {
+/** `stateKey` lets a caller name the plant's saved state before the plant in use changes. */
+export async function clearReconcileState(stateKey: string = plantKey(KEY)): Promise<void> {
   try { localStorage.removeItem(plantKey(RECONCILE_META_KEY)); } catch { /* ignore */ }
   try { localStorage.removeItem("reconcile:state"); } catch { /* ignore */ } // legacy key
   if (typeof indexedDB === "undefined") return;
@@ -67,7 +68,7 @@ export async function clearReconcileState(): Promise<void> {
     const db = await openDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).delete(plantKey(KEY));
+      tx.objectStore(STORE).delete(stateKey);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });

@@ -5,7 +5,7 @@ import { ShieldAlert } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { clearPlant, fetchMyPlants, getSavedPlant, savePlant, type Plant, type PlantOption } from "@/lib/plant";
+import { clearPlant, fetchMyPlants, getSavedPlant, plantKey, purgePlantStorage, savePlant, type Plant, type PlantOption } from "@/lib/plant";
 
 interface PlantCtx {
   /** Plant in use, or null when none is chosen or assigned. */
@@ -63,6 +63,13 @@ export function PlantProvider({ children }: { children: ReactNode }) {
       setPlants(list);
       const saved = getSavedPlant();
       const kept = saved && saved.userId === userId ? list.find((p) => p.id === saved.id) : undefined;
+      // The remembered plant opens pages at once for speed; when the server no longer allows it,
+      // drop what this browser cached for it before moving on.
+      if (saved && !kept) {
+        purgePlantStorage();
+        const reconcileKey = plantKey("state");
+        void import("@/lib/reconcile-store").then((m) => m.clearReconcileState(reconcileKey)).catch(() => {});
+      }
       if (kept) {
         savePlant(userId, kept);
         use(kept);

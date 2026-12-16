@@ -133,7 +133,10 @@ export const restoreBackup = createServerFn({ method: "POST" })
     const siteId = kind === "system" ? null : await assertPlant(context.supabase, data.siteId);
     if (siteId) {
       // Backups made before plants existed hold the original plant's data only.
-      const legacy = DATA_TABLES.some((t) => (data.tables[t] ?? []).some((row) => (row as { site_id?: unknown } | null)?.site_id == null));
+      // Check every row before anything is written, so a refused backup changes nothing.
+      const rowSites = DATA_TABLES.flatMap((t) => (data.tables[t] ?? []).map((row) => (row as { site_id?: unknown } | null)?.site_id));
+      if (rowSites.some((s) => s != null && s !== siteId)) throw new Error("This backup belongs to another plant");
+      const legacy = rowSites.some((s) => s == null);
       if (legacy) {
         const { data: site } = await supabaseAdmin.from("sites").select("code").eq("id", siteId).maybeSingle();
         if (site?.code !== "P1") throw new Error("This backup was made before plants existed and can only be restored into Coherent Malaysia P1");

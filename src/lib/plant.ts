@@ -55,6 +55,23 @@ export function clearPlant() {
   try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
 }
 
+// Warm caches and saved settings kept in the browser for one plant.
+const PLANT_STORAGE_BASES = [
+  "lockerops.lockers.lastpage.v1", "lockerops.lockers.filters", "lockerops.batch_intake_warnings", "reconcile:meta",
+];
+const PLANT_STORAGE_PREFIXES = ["lockerops.occupancy.cache.v1."];
+
+/** Remove what this browser kept for the plant in use, when the person may no longer open it. */
+export function purgePlantStorage() {
+  try {
+    for (const base of PLANT_STORAGE_BASES) window.localStorage.removeItem(plantKey(base));
+    const prefixes = PLANT_STORAGE_PREFIXES.map(plantKey);
+    for (const key of Object.keys(window.localStorage)) {
+      if (prefixes.some((p) => key.startsWith(p))) window.localStorage.removeItem(key);
+    }
+  } catch { /* ignore */ }
+}
+
 export function currentPlantId(): string | null {
   return current?.id ?? null;
 }
