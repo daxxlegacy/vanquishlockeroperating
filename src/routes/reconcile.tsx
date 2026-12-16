@@ -619,8 +619,14 @@ function ResultsTable({
   };
 
   const runBulkTerminate = async (ids: string[]) => {
-    const targets = visible.filter((r) => ids.includes(r.db.id));
+    // Sharers go first, so a locker whose two people both left ends the sharer and then empties normally.
+    const targets = visible.filter((r) => ids.includes(r.db.id)).sort((x, y) => Number(!!y.db.sharer_id) - Number(!!x.db.sharer_id));
     if (targets.length === 0) return;
+    // A main occupant who still has a sharer is terminated by promoting that sharer.
+    const sharerOf = new Map<string, string>();
+    if (sharedLockersAllowed() && targets.some((r) => !r.db.sharer_id)) {
+      try { for (const s of await fetchActiveSharers()) sharerOf.set(s.locker_id, s.id); } catch { /* the database still refuses an unsafe termination */ }
+    }
     setBulkBusy(true);
     setProgress({ done: 0, total: targets.length });
     const okIds: string[] = [];
@@ -636,7 +642,8 @@ function ResultsTable({
           await endLockerSharer(r.db.sharer_id, r.reason || r.hr?.reason_code || "Terminated in HR listing", {
             terminationDate: date, terminationType: r.hr?.termination_type, reasonCode: r.hr?.reason_code ?? "OTHER", reasonCategory: r.hr?.reason_category,
           });
-        } else await terminateLocker(r.db, date, r.reason || null, postStatus, {termination_type:r.hr?.termination_type,reason_code:r.hr?.reason_code??"OTHER",reason_category:r.hr?.reason_category,reason_detail:isAdmin?r.hr?.reason_detail:null});
+          for (const [lockerId, sharerId] of sharerOf) if (sharerId === r.db.sharer_id) sharerOf.delete(lockerId);
+        } else await terminateLocker(r.db, date, r.reason || null, postStatus, {termination_type:r.hr?.termination_type,reason_code:r.hr?.reason_code??"OTHER",reason_category:r.hr?.reason_category,reason_detail:isAdmin?r.hr?.reason_detail:null}, sharerOf.get(r.db.id));
         okIds.push(r.db.id);
       } catch (e) {
         failed++;
@@ -858,7 +865,7 @@ function ResultsTable({
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm bulk termination</AlertDialogTitle>
             <AlertDialogDescription>
-              You are about to terminate <strong>{confirm?.label}</strong>. A sharer of a shared locker is only ended as a sharer; the locker keeps its main occupant. Each other locker will be released using its HR termination date (or today if missing) and the reason shown in the table. This cannot be undone in bulk.
+              You are about to terminate <strong>{confirm?.label}</strong>. A sharer of a shared locker is only ended as a sharer; if a main occupant leaves a shared locker, the sharer becomes its main occupant. Each other locker will be released using its HR termination date (or today if missing) and the reason shown in the table. This cannot be undone in bulk.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {progress && (

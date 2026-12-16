@@ -13,6 +13,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { subscribeRowsChanged } from "@/lib/row-events";
 import { subscribeLockerPatches } from "@/lib/lockers-cache";
 import { compareLockerNumbers } from "@/lib/locker-utils";
+import { sharedLockersAllowed } from "@/lib/plant-categories";
+import { looksLikeNationalId } from "@/lib/shared-locker-rules";
 import type { Database } from "@/integrations/supabase/types";
 
 export type Locker = Database["public"]["Tables"]["lockers"]["Row"];
@@ -173,8 +175,10 @@ function maskNid(row: Locker): Locker {
   return { ...row, national_id: masked };
 }
 
-function writeLastPage(key: string, result: LockersPageResult) {
+function writeLastPage(key: string, result: LockersPageResult, search = "") {
   if (typeof window === "undefined") return;
+  // The key holds the search text: a national ID search (plants with shared lockers) is never stored.
+  if (sharedLockersAllowed() && looksLikeNationalId(search)) return;
   try {
     localStorage.setItem(plantKey(LAST_PAGE_KEY), JSON.stringify({
       key, at: Date.now(), result: { ...result, rows: result.rows.map(maskNid) },
@@ -213,7 +217,7 @@ export function useLockersPage(q: LockersQuery, pageSize = PAGE_SIZE) {
       setResult(res);
       setError(null);
       setStale(false);
-      writeLastPage(key, res);
+      writeLastPage(key, res, q.search);
     } catch (e) {
       if (id !== reqId.current) return;
       setError(e instanceof Error ? e.message : "Failed to load lockers");

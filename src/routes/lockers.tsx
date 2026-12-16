@@ -2,7 +2,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { plantKey } from "@/lib/plant";
 import { isManualPlant, plantCategories, plantCategoryLabel, sharedLockersAllowed } from "@/lib/plant-categories";
-import { sharedBadgeLabel } from "@/lib/shared-locker-rules";
+import { looksLikeNationalId, sharedBadgeLabel } from "@/lib/shared-locker-rules";
 import { fetchActiveSharers } from "@/lib/locker-sharers";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -140,6 +140,8 @@ function LockersPage() {
   // Shared lockers exist only in plants that allow them; elsewhere the filter is never shown or sent.
   const allowShared = sharedLockersAllowed();
   const [sharedFilter, setSharedFilter] = useState(false);
+  // Where a sharer can be found by national ID, an ID typed into search is never saved or put in the address bar.
+  const rememberedSearch = allowShared && looksLikeNationalId(search) ? "" : search;
   const [missingNidFilter, setMissingNidFilter] = useState(false);
   const [missingBadgeFilter, setMissingBadgeFilter] = useState(false);
   const [filtersHydrated, setFiltersHydrated] = useState(false);
@@ -191,8 +193,8 @@ function LockersPage() {
 
   useEffect(() => {
     if (!filtersHydrated) return;
-    writeLockerFilters({ search, statusFilter, locFilter, keyLockFilter, missingNidFilter, missingBadgeFilter });
-  }, [filtersHydrated, search, statusFilter, locFilter, keyLockFilter, missingNidFilter, missingBadgeFilter]);
+    writeLockerFilters({ search: rememberedSearch, statusFilter, locFilter, keyLockFilter, missingNidFilter, missingBadgeFilter });
+  }, [filtersHydrated, rememberedSearch, statusFilter, locFilter, keyLockFilter, missingNidFilter, missingBadgeFilter]);
 
   // Server-side DISTINCT lists for the dropdowns (cached, refreshed rarely).
   const facets = useLockerFacets();
@@ -240,12 +242,12 @@ function LockersPage() {
     if (missingBadgeFilter) x.missingBadge = "true";
     const encoded = encodeFilterState({
       cf: colFiltersToObj(colFilters),
-      q: search,
+      q: rememberedSearch,
       sort,
       x,
     });
     writeFilterParam(encoded);
-  }, [filtersHydrated, colFilters, search, sort, statusFilter, locFilter, keyLockFilter, missingNidFilter, missingBadgeFilter]);
+  }, [filtersHydrated, colFilters, rememberedSearch, sort, statusFilter, locFilter, keyLockFilter, missingNidFilter, missingBadgeFilter]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

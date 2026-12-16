@@ -38,6 +38,13 @@ export function canSwitchSharedOff(l: SharedLockerFields): boolean {
   return (l.sharer_count ?? 0) === 0;
 }
 
+/** A search that is a national ID (8 or more digits, with optional spaces or dashes). Such a
+ *  search is used once and never remembered in browser storage or the address bar. */
+export function looksLikeNationalId(text: string): boolean {
+  const t = text.trim();
+  return /^[\d\s-]+$/.test(t) && t.replace(/\D/g, "").length >= 8;
+}
+
 /** Occupancy row ids of sharers look like "sharer-<id>"; returns the sharer id, or null for other rows. */
 export function sharerIdFromOccupancyRowId(id: string): string | null {
   return id.startsWith("sharer-") ? id.slice("sharer-".length) : null;

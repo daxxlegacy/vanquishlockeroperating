@@ -1,7 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canAddSharer, canSwitchSharedOff, sharedBadgeLabel, sharerIdFromOccupancyRowId, SHARED_LOCKER_LIMIT } from "./shared-locker-rules";
+import { canAddSharer, canSwitchSharedOff, looksLikeNationalId, sharedBadgeLabel, sharerIdFromOccupancyRowId, SHARED_LOCKER_LIMIT } from "./shared-locker-rules";
 
 const main = { status: "active", employee_name: "Main Person", badge_number: "T100" };
 
@@ -36,4 +36,12 @@ test("the shared switch stays on while someone is still sharing", () => {
 test("sharer rows on the Occupancy page are recognised by their id", () => {
   assert.equal(sharerIdFromOccupancyRowId("sharer-abc"), "abc");
   assert.equal(sharerIdFromOccupancyRowId("synthetic-abc"), null);
+});
+
+test("a national ID typed into search is recognised so it is never remembered", () => {
+  assert.equal(looksLikeNationalId("910202026666"), true);
+  assert.equal(looksLikeNationalId("910202-02-6666"), true);
+  assert.equal(looksLikeNationalId("1240F"), false);
+  assert.equal(looksLikeNationalId("TEST200"), false);
+  assert.equal(looksLikeNationalId("12345"), false);
 });

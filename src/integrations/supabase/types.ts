@@ -2270,6 +2270,23 @@ export type Database = {
         }
         Returns: Json
       }
+      terminate_shared_locker_promote_masked: {
+        Args: { _result: Json }
+        Returns: Json
+      }
+      terminate_shared_locker_promote_raw: {
+        Args: {
+          _locker_id: string
+          _reason: string
+          _reason_category?: string
+          _reason_code?: string
+          _reason_detail?: string
+          _sharer_id: string
+          _termination_date: string
+          _termination_type?: string
+        }
+        Returns: Json
+      }
       transfer_locker: {
         Args: { _from_id: string; _old_action: string; _to_id: string }
         Returns: Json
