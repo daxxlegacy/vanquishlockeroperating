@@ -443,7 +443,7 @@ function UploadPage() {
         });
         const { error } = await supabase
           .from("lockers")
-          .upsert(slice, { onConflict: "locker_number" });
+          .upsert(slice, { onConflict: "site_id,locker_number" });
         if (error) throw error;
         done += slice.length;
         setApplyProgress({ done, total: totalUnits, phase: "Uploading lockers" });
