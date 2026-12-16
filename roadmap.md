@@ -1,3 +1,8 @@
+# Import P2 and P3 locker numbers
+- [x] Step 1 preview reported, nothing changed: P2 1,170 Full (Receiving 594, 1st Floor 378, Walkway Café 198); P3 588 (Block C 396, Block D 192; 516 Shoe incl. 24 single-letter Z + 72 Staff); no duplicates or invalid numbers; P1 has no single-letter Z lockers (only ZZ01–ZZ18, Staff). Parsed list kept at /tmp/plants_import.json (re-read the uploads if gone).
+- [ ] Step 2 apply — waits for Farid's OK: extend Shoe rule to A–Z in the app helper and the database function, insert per plant in one transaction, one audit entry per plant, null key lock/unit/row shown as "—", per-plant cache refresh.
+- [ ] Step 3 verify and report (totals per location, P1 unchanged, Status by Locker Category for P2/P3, 1A separate per plant, Add Locker/Occupancy/Spare Keys, null key lock filter), list files and migrations.
+
 # Multi-plant support (P1 / P2 / P3)
 - [x] Phase 1 read-only audit and plan reported; baseline row counts captured (lockers 11,499 incl. 9 soft-deleted, occupancy 11,935, terminations 2,622). Nothing changed.
 - [x] Phase 2 database applied in one migration (0013): sites P1/P2/P3, user_site_access (all 6 users P1; Farid P1+P2+P3; any admin may grant), site_id NOT NULL on 23 tables backfilled to P1, per-site uniqueness (lockers, active occupancy, terminated occupancy, terminations), site-leading indexes, restrictive "Site access required" policy on every site table, site-scoped RPCs/triggers/views, attachment read guard. Verified: all 23 table counts and content fingerprints identical before/after; P2-only user sees 0 rows and every RPC is blocked for P1; "1A" created in P2 beside P1's (rolled back); P1 write paths pass in rollback. Waits for Farid's OK for Phase 3.
