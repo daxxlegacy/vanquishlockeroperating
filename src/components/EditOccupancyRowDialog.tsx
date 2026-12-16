@@ -150,7 +150,7 @@ export function EditOccupancyRowDialog({ row, onClose }: EditProps) {
             <Input value={form.work_location} onChange={(e) => setForm((f) => ({ ...f, work_location: e.target.value }))} />
           </Field>
           <Field label="Category">
-            <Select value={form.category} onValueChange={(v) => setForm((f) => ({ ...f, category: v as OccCategory }))}>
+            <Select value={form.category} onValueChange={(v) => setForm((f) => ({ ...f, category: v as OccCategory }))} disabled={isManualPlant()}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {isManualPlant() ? plantCategories().map((c) => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>) : (<>
@@ -161,6 +161,7 @@ export function EditOccupancyRowDialog({ row, onClose }: EditProps) {
                 </>)}
               </SelectContent>
             </Select>
+            {isManualPlant() && <p className="text-xs text-muted-foreground mt-1">Follows the locker. Move it in Upload → Reclassify Categories.</p>}
           </Field>
           <Field label="Termination Date">
             <Input type="date" value={form.termination_date} onChange={(e) => setForm((f) => ({ ...f, termination_date: e.target.value }))} />

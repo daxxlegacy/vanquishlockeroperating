@@ -377,6 +377,7 @@ function LockersPage() {
                   <Button><Plus className="h-4 w-4 mr-1" /> Add Locker</Button>
                 </DialogTrigger>
                 <AddLockerDialog
+                  open={addOpen}
                   onClose={() => setAddOpen(false)}
                   onCreated={() => { setAddOpen(false); invalidateLockersCache(); invalidateLockerFacets(); }}
                   existingLocations={locations}
@@ -645,8 +646,9 @@ const LockerRow = memo(function LockerRow({ index, style, rows, onPick, warnings
 
 // ---------- Add Locker Dialog (manual entry) ----------
 function AddLockerDialog({
-  onClose, onCreated, existingLocations, existingKeyLocks,
+  open, onClose, onCreated, existingLocations, existingKeyLocks,
 }: {
+  open: boolean;
   onClose: () => void;
   onCreated: () => void;
   existingLocations: string[];
@@ -659,7 +661,10 @@ function AddLockerDialog({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Plants that store the category ask for it here; the first one (Full Locker) is the default.
   const manualCategories = isManualPlant() ? plantCategories() : null;
-  const [category, setCategory] = useState<string>(manualCategories?.[0]?.code ?? "main");
+  const defaultCategory = manualCategories?.[0]?.code ?? "main";
+  const [category, setCategory] = useState<string>(defaultCategory);
+  // Every new locker starts as the default category, whatever was picked for the previous one.
+  useEffect(() => { if (open) setCategory(defaultCategory); }, [open, defaultCategory]);
   // A plant with no lockers yet has no locations to pick from, so its first one is typed in.
   const firstLocation = existingLocations.filter(Boolean).length === 0;
 

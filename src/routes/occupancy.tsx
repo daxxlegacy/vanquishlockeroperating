@@ -331,6 +331,7 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
       "National ID": canRevealNid ? maskNationalId(r.national_id) : fullyMaskNationalId(r.national_id),
       "Work Location": r.work_location ?? "",
       "Locker Location": r.locker_location_by_row ?? "",
+      ...(isManualPlant() ? { "Locker Category": plantCategoryLabel(r.category) } : {}),
       "Key Lock": r.key_lock_type ?? "",
       "Batch Intake": fmtDate(r.batch_intake_date),
       "Termination Date": fmtDate(r.termination_date),
