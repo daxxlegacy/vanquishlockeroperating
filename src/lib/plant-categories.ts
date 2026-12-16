@@ -90,11 +90,6 @@ export function manualCategoryOf(stored: string | null | undefined, fallback: st
   return has(stored) ?? has(fallback) ?? categories[0]?.code ?? "main";
 }
 
-/** True when the plant in use has the Rented Locker category, whose lockers use plain 3-digit numbers. */
-export function plantHasRentedLockers(): boolean {
-  return isManualPlant() && plantCategories().some((c) => c.code === "rented");
-}
-
 export function hasPlantCategoryConfig(plantId: string): boolean {
   return saved?.plantId === plantId;
 }
