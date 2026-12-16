@@ -36,7 +36,6 @@ export function SharedLockerSection({ locker, isAdmin, canEdit, onChanged }: Pro
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [ending, setEnding] = useState<LockerSharer | null>(null);
-  const [reason, setReason] = useState("");
 
   const load = useCallback(async () => {
     try { setSharers(await fetchLockerSharers(locker.id)); }
@@ -79,21 +78,6 @@ export function SharedLockerSection({ locker, isAdmin, canEdit, onChanged }: Pro
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not add the sharer");
-    } finally { setBusy(false); }
-  };
-
-  const end = async () => {
-    if (!ending || !reason.trim()) return;
-    setBusy(true);
-    try {
-      const result = await endLockerSharer(ending.id, reason);
-      report(result.locker);
-      toast.success(`Sharing ended for ${ending.employee_name}`);
-      setEnding(null);
-      setReason("");
-      await load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not end sharing");
     } finally { setBusy(false); }
   };
 
@@ -141,7 +125,7 @@ export function SharedLockerSection({ locker, isAdmin, canEdit, onChanged }: Pro
                     </div>
                   </div>
                   {canEdit && (
-                    <Button size="sm" variant="outline" className="shrink-0" disabled={busy} onClick={() => { setEnding(s); setReason(""); }}>
+                    <Button size="sm" variant="outline" className="shrink-0" disabled={busy} onClick={() => setEnding(s)}>
                       <UserMinus className="h-4 w-4 mr-1" /> End sharing
                     </Button>
                   )}
@@ -180,24 +164,54 @@ export function SharedLockerSection({ locker, isAdmin, canEdit, onChanged }: Pro
         </div>
       )}
 
-      <Dialog open={!!ending} onOpenChange={(v) => { if (!v && !busy) setEnding(null); }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>End sharing</DialogTitle>
-            <DialogDescription>
-              Removes <span className="font-semibold">{ending?.employee_name}</span> from locker {locker.locker_number}. The main occupant stays, and this is recorded in the locker's history.
-            </DialogDescription>
-          </DialogHeader>
-          <div>
-            <Label htmlFor="end-sharing-reason">Reason *</Label>
-            <Textarea id="end-sharing-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Resigned, moved to own locker" />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setEnding(null)}>Cancel</Button>
-            <Button disabled={busy || !reason.trim()} onClick={() => void end()}>{busy ? "Saving…" : "End sharing"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <EndSharingDialog
+        target={ending ? { sharerId: ending.id, name: ending.employee_name, lockerNumber: locker.locker_number } : null}
+        onClose={() => setEnding(null)}
+        onEnded={(l) => { report(l); void load(); }}
+      />
     </div>
+  );
+}
+
+export type EndSharingTarget = { sharerId: string; name: string | null; lockerNumber: string };
+
+/** Asks for the reason and ends sharing for one person; the main occupant is not touched. */
+export function EndSharingDialog({ target, onClose, onEnded }: { target: EndSharingTarget | null; onClose: () => void; onEnded?: (locker: Locker | null) => void }) {
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (target) setReason(""); }, [target]);
+
+  const end = async () => {
+    if (!target || !reason.trim()) return;
+    setBusy(true);
+    try {
+      const result = await endLockerSharer(target.sharerId, reason);
+      toast.success(`Sharing ended for ${target.name ?? "this person"}`);
+      onEnded?.(result.locker ?? null);
+      onClose();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not end sharing");
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <Dialog open={!!target} onOpenChange={(v) => { if (!v && !busy) onClose(); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>End sharing</DialogTitle>
+          <DialogDescription>
+            Removes <span className="font-semibold">{target?.name}</span> from locker {target?.lockerNumber}. The main occupant stays, and this is recorded in the locker's history.
+          </DialogDescription>
+        </DialogHeader>
+        <div>
+          <Label htmlFor="end-sharing-reason">Reason *</Label>
+          <Textarea id="end-sharing-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Resigned, moved to own locker" />
+        </div>
+        <DialogFooter>
+          <Button variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+          <Button disabled={busy || !reason.trim()} onClick={() => void end()}>{busy ? "Saving…" : "End sharing"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

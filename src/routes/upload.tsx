@@ -22,7 +22,8 @@ import { BulkStatusUpdateTab } from "@/components/BulkStatusUpdateTab";
 import { BulkSpareKeyStatusCard } from "@/components/BulkSpareKeyStatusCard";
 import { ReclassifyCategoriesTab } from "@/components/ReclassifyCategoriesTab";
 import { ManualReclassifyTab } from "@/components/ManualReclassifyTab";
-import { isManualPlant } from "@/lib/plant-categories";
+import { isManualPlant, sharedLockersAllowed } from "@/lib/plant-categories";
+import { fetchActiveSharers } from "@/lib/locker-sharers";
 import { toast } from "sonner";
 import { parseBatchIntake, formatBatchIntake, compareLockerNumbers, NATIONAL_ID_KEYS } from "@/lib/locker-utils";
 import { normalizeLockerStatus } from "@/lib/locker-status";
@@ -600,6 +601,13 @@ function UploadPage() {
         from += 1000;
       }
 
+      // Plants with shared lockers: a sharer holds a locker just like its main occupant.
+      if (sharedLockersAllowed()) {
+        for (const sh of await fetchActiveSharers()) {
+          dbPeople.push({ locker_number: sh.locker_number, employee_name: sh.employee_name, badge_number: sh.badge_number });
+        }
+      }
+
       const dbByBadge = new Map<string, typeof dbPeople[number]>();
       const dbByName = new Map<string, typeof dbPeople[number]>();
       for (const p of dbPeople) {
@@ -771,6 +779,15 @@ function UploadPage() {
         });
         if (bKey) usedKeys.add("b:" + bKey);
         if (nKey) usedKeys.add("n:" + nKey);
+      }
+
+      // A sharer is a locker holder too, so they are not reported as "no locker match". Their
+      // ID is not copied onto the locker, whose ID field belongs to the main occupant.
+      if (sharedLockersAllowed()) {
+        for (const sh of await fetchActiveSharers()) {
+          usedKeys.add("b:" + badgeKeyOf(sh.badge_number, normCfg));
+          usedKeys.add("n:" + nameKeyOf(sh.employee_name, normCfg));
+        }
       }
 
       // Anyone in the file with a NID but no locker match

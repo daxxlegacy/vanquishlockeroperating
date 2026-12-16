@@ -24,7 +24,7 @@ const compact = (value: unknown) => clean(value).toLowerCase().replace(/[\s_-]+/
 
 const activeRank = (source: string, status: unknown) => {
   const s = clean(status).toLowerCase();
-  if (source === "lockers" && s === "active") return 0;
+  if ((source === "lockers" || source === "locker_sharers") && s === "active") return 0;
   if (source === "locker_occupancy" && s === "active") return 1;
   if (source === "lockers") return 2;
   return 3;
@@ -52,7 +52,8 @@ Deno.serve(async (req) => {
   const locker_number = clean(body.locker_number);
   const logAttempt = async (success: boolean, locker_num: string | null, reason: FailureReason | null, matched?: any) => {
     let owner = matched ?? null;
-    if (locker_num) {
+    // A sharer's own lookup keeps the sharer as the logged person, not the locker's main occupant.
+    if (locker_num && matched?.source !== 'locker_sharers') {
       const { data } = await supabase.from('lockers').select('employee_name,badge_number,status').eq('site_id',site_id).eq('locker_number',locker_num).is('deleted_at',null).maybeSingle();
       if (data) owner = data;
     }
@@ -108,7 +109,31 @@ Deno.serve(async (req) => {
     });
   };
 
-  let all = [...(await findIn("lockers")), ...(await findIn("locker_occupancy"))];
+  // Plants with shared lockers: a sharer finds the locker with their own badge and sees only
+  // their own name, badge and locker number, never the other person on the locker.
+  const findSharers = async () => {
+    const { data: site } = await supabase.from("sites").select("allow_shared_lockers").eq("id", site_id).maybeSingle();
+    if (!site?.allow_shared_lockers) return [];
+    const { data, error } = await supabase
+      .from("locker_sharers")
+      .select("employee_name,badge_number,lockers!inner(locker_number,deleted_at)")
+      .eq("site_id", site_id)
+      .is("ended_at", null)
+      .limit(5000);
+    if (error) {
+      console.error("locker lookup locker_sharers query failed", error.message);
+      return [];
+    }
+    return (data ?? [])
+      .filter((r: any) => !r.lockers?.deleted_at)
+      .map((r: any) => ({ employee_name: r.employee_name, badge_number: r.badge_number, locker_number: r.lockers?.locker_number, status: "active", source: "locker_sharers" }))
+      .filter((r: any) => {
+        const storedBadge = clean(r.badge_number);
+        return compact(storedBadge) === compact(badge_number) || (!!badge_digits && digitsOnly(storedBadge) === badge_digits);
+      });
+  };
+
+  let all = [...(await findIn("lockers")), ...(await findIn("locker_occupancy")), ...(await findSharers())];
 
   // Optional locker_number filter (narrow to one specific locker).
   if (locker_number) {

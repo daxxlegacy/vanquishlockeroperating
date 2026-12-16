@@ -23,6 +23,8 @@ import { formatBatchIntake, compareLockerNumbers } from "@/lib/locker-utils";
 import { saveReconcileState, loadReconcileState, clearReconcileState, readReconcileMeta } from "@/lib/reconcile-store";
 import { getLockersSnapshot, invalidateLockersCache } from "@/lib/lockers-cache";
 import { terminateLocker } from "@/lib/termination-actions";
+import { endLockerSharer, fetchActiveSharers } from "@/lib/locker-sharers";
+import { sharedLockersAllowed } from "@/lib/plant-categories";
 import { defaultPostTerminationStatus } from "@/lib/locker-status";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -61,6 +63,8 @@ type DbRow = {
   batch_intake: string | null; // ISO
   work_location: string | null;
   key_lock: string | null;
+  /** Set when the person is a sharer of the locker rather than its main occupant; id is then the sharer's. */
+  sharer_id?: string;
 };
 
 type Bucket =
@@ -225,7 +229,7 @@ function ReconcilePage() {
       // Yield once so the "Comparing…" indicator paints before the
       // synchronous xlsx parse + matching work begins.
       await new Promise((r) => setTimeout(r, 0));
-      const [parsed, dbRows] = await Promise.all([parseHr(f, role === "admin"), fetchActiveDb()]);
+      const [parsed, dbRows] = await Promise.all([parseHr(f, role === "admin"), fetchActiveDb(true)]);
       const hr=parsed.people;
       setNeedsCheck(parsed.needsCheck);
       setHrCount({
@@ -627,7 +631,12 @@ function ResultsTable({
       try {
         const date = r.hr?.terminateDate || today;
         const postStatus = defaultPostTerminationStatus(r.db.key_lock);
-        await terminateLocker(r.db, date, r.reason || null, postStatus, {termination_type:r.hr?.termination_type,reason_code:r.hr?.reason_code??"OTHER",reason_category:r.hr?.reason_category,reason_detail:isAdmin?r.hr?.reason_detail:null});
+        if (r.db.sharer_id) {
+          // HR-terminated sharer: end the sharing only, never terminate the whole locker.
+          await endLockerSharer(r.db.sharer_id, r.reason || r.hr?.reason_code || "Terminated in HR listing", {
+            terminationDate: date, terminationType: r.hr?.termination_type, reasonCode: r.hr?.reason_code ?? "OTHER", reasonCategory: r.hr?.reason_category,
+          });
+        } else await terminateLocker(r.db, date, r.reason || null, postStatus, {termination_type:r.hr?.termination_type,reason_code:r.hr?.reason_code??"OTHER",reason_category:r.hr?.reason_category,reason_detail:isAdmin?r.hr?.reason_detail:null});
         okIds.push(r.db.id);
       } catch (e) {
         failed++;
@@ -729,7 +738,7 @@ function ResultsTable({
                     <div className="text-xs text-muted-foreground">{r.db.row_label ?? "—"}</div>
                   </Td>
                   <Td mono>{r.db.badge_number ?? "—"}</Td>
-                  <Td>{r.db.employee_name ?? "—"}</Td>
+                  <Td>{r.db.employee_name ?? "—"}{r.db.sharer_id && <Badge variant="secondary" className="ml-1 text-[10px]">Shared · sharer</Badge>}</Td>
                   <Td>
                     {r.hr?.name ?? <span className="text-muted-foreground">—</span>}
                     {r.hr?.workLocation && <div className="text-xs text-muted-foreground">{r.hr.workLocation}</div>}
@@ -756,11 +765,13 @@ function ResultsTable({
                         size="sm"
                         variant={bucket === "rehire_suspect" ? "outline" : "destructive"}
                         onClick={() => {
+                          // A sharer is ended as a sharer; the locker and its main occupant stay as they are.
+                          if (r.db.sharer_id) { setConfirm({ ids: [r.db.id], label: `sharing for ${r.db.employee_name ?? "this person"} on locker ${r.db.locker_number}` }); return; }
                           const td = r.hr?.terminateDate;
                           openTerminationTab(r.db.id,td,{reason_code:r.hr?.reason_code??"OTHER",termination_type:r.hr?.termination_type,reason_category:r.hr?.reason_category,reason_detail:isAdmin?r.hr?.reason_detail:null});
                         }}
                       >
-                        <UserMinus className="h-3.5 w-3.5 mr-1" /> Terminate
+                        <UserMinus className="h-3.5 w-3.5 mr-1" /> {r.db.sharer_id ? "End sharing" : "Terminate"}
                       </Button>
                     ) : (
                       <Button size="sm" variant="ghost" onClick={() => navigate({ to: "/lockers", search: { q: r.db.locker_number } as never })}>
@@ -800,11 +811,13 @@ function ResultsTable({
                         variant={bucket === "rehire_suspect" ? "outline" : "destructive"}
                         className="shrink-0"
                         onClick={() => {
+                          // A sharer is ended as a sharer; the locker and its main occupant stay as they are.
+                          if (r.db.sharer_id) { setConfirm({ ids: [r.db.id], label: `sharing for ${r.db.employee_name ?? "this person"} on locker ${r.db.locker_number}` }); return; }
                           const td = r.hr?.terminateDate;
                           openTerminationTab(r.db.id,td,{reason_code:r.hr?.reason_code??"OTHER",termination_type:r.hr?.termination_type,reason_category:r.hr?.reason_category,reason_detail:isAdmin?r.hr?.reason_detail:null});
                         }}
                       >
-                        <UserMinus className="h-3.5 w-3.5 mr-1" /> Terminate
+                        <UserMinus className="h-3.5 w-3.5 mr-1" /> {r.db.sharer_id ? "End sharing" : "Terminate"}
                       </Button>
                     ) : (
                       <Button size="sm" variant="ghost" className="shrink-0" onClick={() => navigate({ to: "/lockers", search: { q: r.db.locker_number } as never })}>
@@ -845,7 +858,7 @@ function ResultsTable({
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm bulk termination</AlertDialogTitle>
             <AlertDialogDescription>
-              You are about to terminate <strong>{confirm?.label}</strong>. Each locker will be released using its HR termination date (or today if missing) and the reason shown in the table. This cannot be undone in bulk.
+              You are about to terminate <strong>{confirm?.label}</strong>. A sharer of a shared locker is only ended as a sharer; the locker keeps its main occupant. Each other locker will be released using its HR termination date (or today if missing) and the reason shown in the table. This cannot be undone in bulk.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {progress && (
@@ -914,7 +927,23 @@ function toExportRow(r: RowResult): Record<string, unknown> {
   };
 }
 
-async function fetchActiveDb(): Promise<DbRow[]> {
+/** People holding a locker: main occupants, plus sharers where the plant allows shared lockers. */
+async function fetchActiveDb(withSharers = false): Promise<DbRow[]> {
+  const mains = await fetchMainOccupants();
+  if (!withSharers || !sharedLockersAllowed()) return mains;
+  const byId = new Map(mains.map((m) => [m.id, m]));
+  const sharers = await fetchActiveSharers();
+  return [...mains, ...sharers.map((s): DbRow => {
+    const l = byId.get(s.locker_id);
+    return {
+      id: s.id, sharer_id: s.id, locker_number: s.locker_number, location: l?.location ?? "", row_label: l?.row_label ?? null,
+      employee_name: s.employee_name, badge_number: s.badge_number, national_id: s.national_id,
+      batch_intake: s.added_at.slice(0, 10), work_location: s.work_location, key_lock: l?.key_lock ?? null,
+    };
+  })];
+}
+
+async function fetchMainOccupants(): Promise<DbRow[]> {
   // Fast path: reuse the in-memory lockers cache (already loaded if the user
   // has visited /lockers). Skips a paginated 1k-row roundtrip and any
   // network latency.
@@ -1193,7 +1222,7 @@ function MednefitsSection({ navigate }: { navigate: ReturnType<typeof useNavigat
                               <div>{r.db.location}</div>
                               <div className="text-xs text-muted-foreground">{r.db.row_label ?? "—"}</div>
                             </Td>
-                            <Td>{r.db.employee_name ?? "—"}</Td>
+                            <Td>{r.db.employee_name ?? "—"}{r.db.sharer_id && <Badge variant="secondary" className="ml-1 text-[10px]">Shared · sharer</Badge>}</Td>
                             <Td mono><NationalIdCell value={r.db.national_id} recordId={r.db.id} table="lockers" /></Td>
                             <Td>{r.med.name ?? "—"}</Td>
                             <Td mono>{r.med.nationalId ?? "—"}</Td>

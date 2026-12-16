@@ -34,7 +34,10 @@ import {
   colFiltersToObj, objToColFilters, cycleSort,
 } from "@/lib/url-filter-state";
 import { deriveOccCategoryOr } from "@/lib/locker-category";
-import { isManualPlant, plantCategories, plantCategoryLabel } from "@/lib/plant-categories";
+import { isManualPlant, plantCategories, plantCategoryLabel, sharedLockersAllowed } from "@/lib/plant-categories";
+import { sharerIdFromOccupancyRowId } from "@/lib/shared-locker-rules";
+import { fetchSharersByLockerNumber } from "@/lib/locker-sharers";
+import { EndSharingDialog, type EndSharingTarget } from "@/components/SharedLockerSection";
 import { REASON_CODES } from "@/lib/termination-reasons";
 import { TerminationReasonBadge } from "@/components/TerminationReasonBadge";
 import { deduplicateTerminationEvents, isTerminatedStatus } from "@/lib/termination-history";
@@ -52,7 +55,17 @@ type Locker = Database["public"]["Tables"]["lockers"]["Row"];
 // A unified row used by the combined Occupancy table. It carries either an
 // existing occupancy record OR a synthesised stand-in built from the lockers
 // table so every locker number from /lockers also appears here.
-type Row = OccupancyRow & { __synthetic?: boolean };
+type Row = OccupancyRow & { __synthetic?: boolean; __shared?: boolean };
+
+/** National ID reveal target of a row: the sharer record for sharer rows, none for rows built from a locker. */
+function nidRecord(r: Row): { recordId: string | null; table: "locker_occupancy" | "locker_sharers" } {
+  if (r.__shared) return { recordId: sharerIdFromOccupancyRowId(r.id), table: "locker_sharers" };
+  return { recordId: r.__synthetic ? null : r.id, table: "locker_occupancy" };
+}
+
+function SharedTag() {
+  return <Badge variant="secondary" className="ml-1.5 shrink-0 text-[10px] px-1.5 py-0 align-middle">Shared</Badge>;
+}
 
 const CATEGORY_LABEL: Record<OccCategory, string> = {
   main: "Full Locker (Occupied + Vacant)",
@@ -140,6 +153,7 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
 
   const [importing, setImporting] = useState(false);
   const [importCat, setImportCat] = useState<OccCategory | null>(null);
+  const [endSharing, setEndSharing] = useState<EndSharingTarget | null>(null);
   // Plants that store the category on each locker list their own categories.
   const manualCategories = isManualPlant() ? plantCategories() : null;
   const [historyFor, setHistoryFor] = useState<string | null>(null);
@@ -302,17 +316,22 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
       seen.set(r.locker_number, fresh);
       out.push([r.locker_number, fresh]);
     }
+    // Shared lockers: the main occupant is listed first, then the sharer, then past people.
+    const rank = (r: Row) => ((r.status ?? "").toLowerCase() !== "active" ? 2 : r.__shared ? 1 : 0);
+    for (const [, group] of out) if (group.some((r) => r.__shared)) group.sort((x, y) => rank(x) - rank(y));
     return out;
   }, [filtered]);
 
   const visible = grouped;
 
   const flattened = useMemo(() => {
-    const out: { row: Row; lockerNumber: string; groupIndex: number; groupLength: number; reason: string | null }[] = [];
+    const out: { row: Row; lockerNumber: string; groupIndex: number; groupLength: number; reason: string | null; sharedLocker: boolean }[] = [];
     for (const [lockerNumber, group] of visible) {
       const reason = reasons.get(lockerNumber) ?? null;
+      // A locker with an active sharer tags every person on it "Shared".
+      const sharedLocker = group.some((r) => r.__shared && (r.status ?? "").toLowerCase() === "active");
       for (let i = 0; i < group.length; i++) {
-        out.push({ row: group[i], lockerNumber, groupIndex: i, groupLength: group.length, reason });
+        out.push({ row: group[i], lockerNumber, groupIndex: i, groupLength: group.length, reason, sharedLocker });
       }
     }
     return out;
@@ -323,9 +342,12 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
   const buildExportRows = async () => {
     // Exports cover every matching locker, streamed from the server in chunks.
     const all = (await fetchAllMatchingOccupancy(query)) as unknown as Row[];
+    const allowShared = sharedLockersAllowed();
+    const sharedLockers = new Set(all.filter((r) => r.__shared && (r.status ?? "").toLowerCase() === "active").map((r) => r.locker_number));
     return all.map((r) => ({
       "Locker Number": r.locker_number,
       "Status": r.status ?? "",
+      ...(allowShared ? { "Shared": r.__shared ? "Shared · sharer" : sharedLockers.has(r.locker_number) && (r.status ?? "").toLowerCase() === "active" ? "Shared · main occupant" : "" } : {}),
       "Badge Number": r.badge_number ?? "",
       "Employee Name": r.employee_name ?? "",
       "National ID": canRevealNid ? maskNationalId(r.national_id) : fullyMaskNationalId(r.national_id),
@@ -742,7 +764,7 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
                     rowComponent={OccupancyRow as any}
                     rowCount={flattened.length}
                     rowHeight={ROW_HEIGHT}
-                    rowProps={{ rows: flattened, onViewHistory: setHistoryFor, isAdmin, onEdit: setEditRow, onDelete: setDeleteRow, onForceTerminate: setForceTerminateRow, onForceActivate: setForceActivateRow }}
+                    rowProps={{ rows: flattened, onViewHistory: setHistoryFor, isAdmin, onEdit: setEditRow, onDelete: setDeleteRow, onForceTerminate: setForceTerminateRow, onForceActivate: setForceActivateRow, onEndSharing: setEndSharing }}
                     style={{ height: Math.min(VIEWPORT_HEIGHT, flattened.length * ROW_HEIGHT + 4) }}
                   />
                 )}
@@ -765,6 +787,7 @@ function CombinedView({ isAdmin }: { isAdmin: boolean }) {
         onClose={() => setSyncOpen(false)}
         onRequestForceTerminate={isAdmin ? (row) => setForceTerminateRow(row) : undefined}
       />
+      {isAdmin && <EndSharingDialog target={endSharing} onClose={() => setEndSharing(null)} onEnded={() => refresh()} />}
       {isAdmin && <EditOccupancyRowDialog row={editRow} onClose={() => setEditRow(null)} />}
       {isAdmin && <DeleteOccupancyRowDialog row={deleteRow} onClose={() => setDeleteRow(null)} />}
       {isAdmin && <ForceTerminateDialog row={forceTerminateRow} onClose={() => setForceTerminateRow(null)} />}
@@ -812,7 +835,7 @@ function syntheticRowFromLocker(l: Locker): Row {
   };
 }
 
-type FlatRow = { row: Row; lockerNumber: string; groupIndex: number; groupLength: number; reason: string | null };
+type FlatRow = { row: Row; lockerNumber: string; groupIndex: number; groupLength: number; reason: string | null; sharedLocker?: boolean };
 type OccupancyRowProps = {
   rows: FlatRow[];
   onViewHistory: (lockerNumber: string) => void;
@@ -821,9 +844,11 @@ type OccupancyRowProps = {
   onDelete: (row: OccupancyRow) => void;
   onForceTerminate: (row: OccupancyRow) => void;
   onForceActivate: (row: OccupancyRow) => void;
+  onEndSharing: (target: EndSharingTarget) => void;
 };
-const OccupancyRow = memo(function OccupancyRow({ index, style, rows, onViewHistory, isAdmin, onEdit, onDelete, onForceTerminate, onForceActivate }: RowComponentProps<OccupancyRowProps>) {
-  const { row, lockerNumber, groupIndex, reason } = rows[index];
+const OccupancyRow = memo(function OccupancyRow({ index, style, rows, onViewHistory, isAdmin, onEdit, onDelete, onForceTerminate, onForceActivate, onEndSharing }: RowComponentProps<OccupancyRowProps>) {
+  const { row, lockerNumber, groupIndex, reason, sharedLocker } = rows[index];
+  const sharerId = row.__shared ? sharerIdFromOccupancyRowId(row.id) : null;
   const isFirst = groupIndex === 0;
   const isActive = (row.status ?? "").toLowerCase() === "active";
   return (
@@ -837,8 +862,8 @@ const OccupancyRow = memo(function OccupancyRow({ index, style, rows, onViewHist
       
       <div className="px-3"><StatusBadge status={row.status} /></div>
       <div className="px-3 truncate font-mono text-xs">{row.badge_number ?? "—"}</div>
-      <div className="px-3 truncate">{row.employee_name ?? <span className="text-muted-foreground italic">vacant</span>}</div>
-      <div className="px-3 truncate font-mono text-xs text-muted-foreground"><NationalIdCell value={row.national_id} recordId={row.__synthetic ? null : row.id} table="locker_occupancy" /></div>
+      <div className="px-3 truncate">{row.employee_name ?? <span className="text-muted-foreground italic">vacant</span>}{(row.__shared || (sharedLocker && isActive)) && <SharedTag />}</div>
+      <div className="px-3 truncate font-mono text-xs text-muted-foreground"><NationalIdCell value={row.national_id} {...nidRecord(row)} /></div>
       <div className="px-3 truncate text-muted-foreground text-xs">{fmtDate(row.batch_intake_date)}</div>
       <div className="px-3 truncate text-muted-foreground text-xs">{fmtDate(row.termination_date)}</div>
       <div className="px-3 text-xs">{isTerminatedStatus(row.status) ? <TerminationReasonBadge code={row.reason_code} type={row.termination_type} category={row.reason_category}/> : "—"}</div>
@@ -851,7 +876,12 @@ const OccupancyRow = memo(function OccupancyRow({ index, style, rows, onViewHist
         )}
       </div>
       <div className="px-2 flex items-center gap-1">
-        {isAdmin && !row.__synthetic && (
+        {isAdmin && sharerId && isActive && (
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" title="End sharing for this person" onClick={() => onEndSharing({ sharerId, name: row.employee_name, lockerNumber })}>
+            End sharing
+          </Button>
+        )}
+        {isAdmin && !row.__synthetic && !row.__shared && (
           <>
             <Button variant="ghost" size="icon" className="h-7 w-7" title="Edit occupancy record" onClick={() => onEdit(row)}>
               <Pencil className="h-3.5 w-3.5" />
@@ -900,7 +930,7 @@ function LockerGroup({ lockerNumber, group, reason, onViewHistory }: { lockerNum
             <td className="px-3 py-2"><StatusBadge status={r.status} /></td>
             <td className="px-3 py-2 font-mono text-xs">{r.badge_number ?? "—"}</td>
             <td className="px-3 py-2">{r.employee_name ?? <span className="text-muted-foreground italic">vacant</span>}</td>
-            <td className="px-3 py-2 font-mono text-xs text-muted-foreground"><NationalIdCell value={r.national_id} recordId={r.__synthetic ? null : r.id} table="locker_occupancy" /></td>
+            <td className="px-3 py-2 font-mono text-xs text-muted-foreground"><NationalIdCell value={r.national_id} {...nidRecord(r)} /></td>
             <td className="px-3 py-2 text-muted-foreground text-xs">{fmtDate(r.batch_intake_date)}</td>
             <td className="px-3 py-2 text-muted-foreground text-xs">{fmtDate(r.termination_date)}</td>
             <td className="px-3 py-2 text-muted-foreground text-xs max-w-[220px] truncate" title={(!isActive ? (r.remarks || reason || "") : "") || undefined}>
@@ -929,7 +959,7 @@ function MobileLockerGroup({ lockerNumber, group, reason, onViewHistory }: { loc
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="font-mono font-semibold text-base truncate">{lockerNumber}</div>
-          <div className="text-[10px] uppercase text-muted-foreground">{first?.category}</div>
+          <div className="text-[10px] uppercase text-muted-foreground">{isManualPlant() ? plantCategoryLabel(first?.category) : first?.category}</div>
           <div className="mt-0.5"><StatusBadge status={first?.status ?? null} /></div>
         </div>
         <Button variant="ghost" size="sm" onClick={onViewHistory} className="h-7 px-2 shrink-0">
@@ -941,7 +971,7 @@ function MobileLockerGroup({ lockerNumber, group, reason, onViewHistory }: { loc
         return (
           <div key={r.id} className={`rounded-md border px-2.5 py-2 text-xs space-y-1 ${i === 0 ? "bg-card" : "bg-muted/30"}`}>
             <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-              <MField label="Employee" value={r.employee_name ?? (i === 0 ? "vacant" : "—")} wide />
+              <MField label="Employee" value={(r.employee_name ?? (i === 0 ? "vacant" : "—")) + (r.__shared || (isActive && group.some((x) => x.__shared && (x.status ?? "").toLowerCase() === "active")) ? " · Shared" : "")} wide />
               <MField label="Badge" value={r.badge_number} mono />
               <MField label="National ID" value={canRevealNid ? maskNationalId(r.national_id) : fullyMaskNationalId(r.national_id)} mono />
               <MField label="Intake" value={fmtDate(r.batch_intake_date)} />
@@ -968,7 +998,8 @@ function MField({ label, value, wide, mono }: { label: string; value: string | n
 
 type HistoryEvent = {
   id: string;
-  source: "occupancy" | "termination" | "transfer" | "swap";
+  source: "occupancy" | "termination" | "transfer" | "swap" | "sharer";
+  nid_table?: "locker_occupancy" | "locker_sharers";
   status: string;
   employee_name: string | null;
   badge_number: string | null;
@@ -1012,6 +1043,8 @@ function HistoryDialog({ lockerNumber, isAdmin, onClose }: { lockerNumber: strin
     if (!lockerNumber) { setEvents(null); return; }
     (async () => {
       setEvents(null);
+      // Plants with shared lockers also list who shared the locker and when it ended.
+      const sharerRows = sharedLockersAllowed() ? await fetchSharersByLockerNumber(lockerNumber).catch(() => []) : [];
       const [{ data: occ }, { data: term }, { data: moves }] = await Promise.all([
         supabase.from("locker_occupancy").select("*").eq("locker_number", lockerNumber).order("updated_at", { ascending: false }),
         supabase.rpc("get_termination_history_masked", {_locker_number:lockerNumber}),
@@ -1061,6 +1094,25 @@ function HistoryDialog({ lockerNumber, isAdmin, onClose }: { lockerNumber: strin
           reason_code:t.reason_code,termination_type:t.termination_type,reason_category:t.reason_category,reason_detail:isAdmin?t.reason_detail:null,
           remarks: t.reason,
           by: t.terminated_by_email,
+        });
+      }
+      for (const s of sharerRows) {
+        const ended = !!s.ended_at;
+        const promoted = s.ended_kind === "promoted";
+        out.push({
+          id: `s-${s.id}`,
+          source: "sharer",
+          status: !ended ? "Active" : promoted ? "Promoted to main occupant" : "Terminate",
+          employee_name: s.employee_name,
+          badge_number: s.badge_number,
+          national_id: s.national_id,
+          nid_record_id: s.id,
+          nid_table: "locker_sharers",
+          date: !ended ? s.added_at.slice(0, 10) : (s.termination_date ?? s.ended_at?.slice(0, 10) ?? null),
+          date_label: !ended ? "Sharing since" : promoted ? "Promoted" : "Sharing ended",
+          reason_code: s.reason_code, termination_type: s.termination_type, reason_category: s.reason_category,
+          remarks: ended ? s.ended_reason : "Shares this locker with the main occupant",
+          by: ended ? s.ended_by_email : s.added_by_email,
         });
       }
       // Transfer & Swap movements involving this locker (read-only; deletion of
@@ -1191,11 +1243,12 @@ function HistoryDialog({ lockerNumber, isAdmin, onClose }: { lockerNumber: strin
             <ul className="space-y-2">
               {events.map((e) => {
                 const isMovement = e.source === "transfer" || e.source === "swap";
+                const isSharer = e.source === "sharer";
                 return (
                 <li key={e.id} className="border rounded-md p-3 bg-card">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      {isMovement
+                      {isMovement || (isSharer && e.status.startsWith("Promoted"))
                         ? <StatusBadge status={null} customStatus={e.status} />
                         : <StatusBadge status={e.status} />}
                       <span className="font-medium">{e.employee_name ?? "—"}</span>
@@ -1206,9 +1259,9 @@ function HistoryDialog({ lockerNumber, isAdmin, onClose }: { lockerNumber: strin
                         variant="outline"
                         className={`text-[10px] uppercase ${isMovement ? "border-sky-500/50 bg-sky-500/10 text-sky-700 dark:text-sky-300" : ""}`}
                       >
-                        {/^\s*terminate/i.test(e.status ?? "") ? "termination" : e.source}
+                        {isSharer ? "shared" : /^\s*terminate/i.test(e.status ?? "") ? "termination" : e.source}
                       </Badge>
-                      {isAdmin && !isMovement && (
+                      {isAdmin && !isMovement && !isSharer && (
                         <Button
                           size="icon"
                           variant="ghost"
@@ -1226,7 +1279,7 @@ function HistoryDialog({ lockerNumber, isAdmin, onClose }: { lockerNumber: strin
                       NID:
                       {isMovement
                         ? <span className="font-mono">{e.national_id ?? "—"}</span>
-                        : <NationalIdCell value={e.national_id} recordId={e.nid_record_id} table="locker_occupancy" />}
+                        : <NationalIdCell value={e.national_id} recordId={e.nid_record_id} table={e.nid_table ?? "locker_occupancy"} />}
                     </span>
                     <span>{e.date_label}: {fmtDate(e.date)}</span>
                   </div>

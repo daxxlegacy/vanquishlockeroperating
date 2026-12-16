@@ -124,12 +124,10 @@
 - [x] All four terminateLocker callers use final committed cache state; both dialogs no longer invent patches; HR failures toast per locker; upload failures stop with a toast. No search/pagination changes.
 - [x] Verified 1000C single and 1001A/1001B HR bulk, each one occupancy row/termination/history card; simultaneous duplicated requests returned 200/200 with one write. Rollback-only database rule tests passed for normalized multi-category rows, other-person history, spare keys, Undo snapshot, noop retry, fallback, rollback and admin-only access. Seven code tests pass, controlled UI error visible, no browser errors, build OK. Five requested real test terminations retained; Active occupancy 9,526 → 9,521, lockers 11,472 unchanged, duplicate badge groups 0. An unrelated live termination happened during checks, so historical total comparison is not isolated.
 # Occupancy categories in P2/P3 (fix request)
-- [ ] Check each of the five listed causes against the live database and the preview, and report what was found.
-- [ ] Fix anything still showing Staff/Shoe/HR in P2/P3; verify P2 1,170 / P3 588 Full, IDL 0, P1 unchanged.
+- [x] Checked all five causes: already fixed in the preview by the plant-categories work (not yet published). P2 Full 1,170 / IDL 0, P3 Full 588 / IDL 0, P1 four categories unchanged. Only leftover fixed: phone layout showed the raw category code.
 
 # Shared lockers (P2/P3)
-- [ ] Database: allow_shared_lockers, is_shared, max_sharers fixed at 2, locker_sharers, masked view, RPCs, limit trigger, reveal, search by sharer.
-- [ ] Locker detail: Shared toggle, Shared with section, Add sharer, End sharing, terminate with promote.
-- [ ] Lockers page badge + filter; Occupancy sharer rows; duplicate tools ignore shared lockers.
-- [ ] Roster tools, Locker Inquiry QR, Reconcile, exports, instant cache updates.
-- [ ] Verify the full list in the note; P1 unchanged.
+- [x] Database 0019/0020: plant setting, locker flags (limit fixed at 2), sharers table closed to direct access, guards, masked reader, RPCs, promote wrapper, reveal, search by sharer, Occupancy sharer rows.
+- [x] Locker window section, termination promote choice (both forms), Lockers badge/filter/export, Occupancy rows/history/export/End sharing, HR Listing ends sharers, Roster Check and ID check count sharers, Locker Inquiry finds sharers (badge only, confirmed by Farid).
+- [x] Verified in P2 on locker 1A with test people, then removed them; P1 counts and pages unchanged.
+- [ ] Not done: Roster Sync and the Mednefits tab work on main occupants only; Lockers export still gives the main occupant's full ID to people allowed to see IDs (existing behaviour) - waits on Farid's decision.

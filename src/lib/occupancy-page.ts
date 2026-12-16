@@ -17,6 +17,8 @@ export type OccPageRow = Omit<OccupancyRow, "id" | "category"> & {
   id: string;
   category: OccCategory;
   __synthetic?: boolean;
+  /** A sharer of a shared locker (plants that allow them); the id is "sharer-<id>". */
+  __shared?: boolean;
 };
 
 export type OccupancyQuery = {
