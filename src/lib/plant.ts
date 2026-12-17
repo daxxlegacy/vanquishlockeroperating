@@ -68,7 +68,8 @@ export function purgePlantStorage() {
     for (const base of PLANT_STORAGE_BASES) window.localStorage.removeItem(plantKey(base));
     const prefixes = PLANT_STORAGE_PREFIXES.map(plantKey);
     for (const key of Object.keys(window.localStorage)) {
-      if (prefixes.some((p) => key.startsWith(p))) window.localStorage.removeItem(key);
+      // What follows the plant is a lowercase name, so "P2" never reaches into "P2A".
+      if (prefixes.some((p) => key.startsWith(p) && /^[a-z_]*$/.test(key.slice(p.length)))) window.localStorage.removeItem(key);
     }
   } catch { /* ignore */ }
 }
@@ -98,12 +99,15 @@ export function isOtherPlantRow(row: unknown): boolean {
   return !!current && typeof siteId === "string" && siteId !== current.id;
 }
 
-/** "" for the original plant, "/p2" or "/p3" for the others. */
+/** "" for the original plant; the plant code in lowercase for the others ("/p2", "/p2a", "/p3"). */
 export function plantPathPrefix(code: string = currentPlantCode()): string {
   return code === ORIGINAL_PLANT_CODE ? "" : `/${code.toLowerCase()}`;
 }
 
-const PUBLIC_PAGES = /^\/(?:(p\d+)\/)?(find-locker|locker-identity-update|ticket)\/?$/i;
+/** Shape of a plant code as it appears in a public address: "p2", "p2a", "p3". */
+const PLANT_PATH_SEGMENT = "p\\d+[a-z]*";
+const PUBLIC_PAGES = new RegExp(`^/(?:(${PLANT_PATH_SEGMENT})/)?(find-locker|locker-identity-update|ticket)/?$`, "i");
+const PLANT_PARAM = new RegExp(`^${PLANT_PATH_SEGMENT}$`, "i");
 
 /** Plant of a public QR page, taken from its address; other pages use the plant in use. */
 export function publicPlantCode(pathname: string = typeof window === "undefined" ? "" : window.location.pathname): string {
@@ -118,8 +122,13 @@ export function publicPlantParam(pathname?: string): string | undefined {
   return code === ORIGINAL_PLANT_CODE ? undefined : code.toLowerCase();
 }
 
-export function isKnownPublicPlantParam(plant: string | undefined): boolean {
-  return plant === undefined || /^p[23]$/i.test(plant);
+/**
+ * True when a public address could belong to a plant: no plant (the original one) or a
+ * plant code other than the original's. Whether that plant exists is checked against
+ * the plant list by `isKnownPublicPlant` in public-plant.ts.
+ */
+export function isPublicPlantParamWellFormed(plant: string | undefined): boolean {
+  return plant === undefined || (PLANT_PARAM.test(plant) && plant.toUpperCase() !== ORIGINAL_PLANT_CODE);
 }
 
 export async function fetchMyPlants(): Promise<PlantOption[]> {

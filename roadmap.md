@@ -138,3 +138,9 @@
 - [x] Data: 90 Rented lockers added; key locks set (P2 Walkway Café 198 Numeric Lock, 1st Floor 378 and Rented 90 Pull Key Lock Rectangle, P3 588 Pull Key Lock Rectangle); one audit entry per plant.
 - [x] Verified in P2, P3 and P1 in the preview; 67 rule tests pass.
 - [ ] Waiting on Farid: key lock for P2 Receiving (594, blank); units per cabinet for Rented and IDL; the IDL list.
+
+# Fourth plant: Coherent Malaysia P2A
+- [x] Database 0025: plant P2A (order P1, P2, P2A, P3), Full Locker only, Farid's access, plant codes no longer a fixed list.
+- [x] Public /p2a/... addresses checked against the plant list; browser storage of P2 no longer overlaps P2A.
+- [x] Shared lockers switched on in P2A at Farid's request (data change after 0025).
+- [x] Verified in the preview: chooser and header order, every page empty with no errors in P2A, Add Locker shows only Full Locker, QR addresses /p2a/..., P1 11,490 / P2 1,260 / P3 588 unchanged; rollback-only server test for the 1A test locker and a non-admin without P2A.

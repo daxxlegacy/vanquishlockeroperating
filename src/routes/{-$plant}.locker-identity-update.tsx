@@ -1,6 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { isKnownPublicPlantParam, publicPlantCode } from "@/lib/plant";
+import { publicPlantCode } from "@/lib/plant";
+import { isKnownPublicPlant } from "@/lib/public-plant";
 import { lockerNumberWellFormed, plantCodeHasRentedLockers } from "@/lib/locker-number-format";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -15,7 +16,7 @@ import lockerDiagram from "@/assets/locker-diagram.png.asset.json";
 
 export const Route = createFileRoute("/{-$plant}/locker-identity-update")({
   // Only the plants with their own public address are served here; anything else is not a page.
-  beforeLoad: ({ params }) => { if (!isKnownPublicPlantParam(params.plant)) throw notFound(); },
+  beforeLoad: async ({ params }) => { if (!(await isKnownPublicPlant(params.plant))) throw notFound(); },
   head: () => ({
     meta: [
       { property: "og:title", content: "Kemas Kini Identiti Loker" },

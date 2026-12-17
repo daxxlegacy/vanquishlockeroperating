@@ -1,7 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { usePublicPlantParams } from "@/lib/public-plant";
-import { isKnownPublicPlantParam, publicPlantCode } from "@/lib/plant";
+import { publicPlantCode } from "@/lib/plant";
+import { isKnownPublicPlant, usePublicPlantParams } from "@/lib/public-plant";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,7 +35,7 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/{-$plant}/ticket")({
   validateSearch: (s) => searchSchema.parse(s),
   // Only the plants with their own public address are served here; anything else is not a page.
-  beforeLoad: ({ params }) => { if (!isKnownPublicPlantParam(params.plant)) throw notFound(); },
+  beforeLoad: async ({ params }) => { if (!(await isKnownPublicPlant(params.plant))) throw notFound(); },
   head: () => ({
     meta: [
       { property: "og:title", content: "Check ticket status" },

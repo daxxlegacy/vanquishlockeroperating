@@ -1,6 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { isKnownPublicPlantParam, publicPlantCode } from "@/lib/plant";
+import { publicPlantCode } from "@/lib/plant";
+import { isKnownPublicPlant } from "@/lib/public-plant";
 import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +16,7 @@ import { t, useLang, type Lang } from "@/lib/i18n-find-locker";
 
 export const Route = createFileRoute("/{-$plant}/find-locker")({
   // Only the plants with their own public address are served here; anything else is not a page.
-  beforeLoad: ({ params }) => { if (!isKnownPublicPlantParam(params.plant)) throw notFound(); },
+  beforeLoad: async ({ params }) => { if (!(await isKnownPublicPlant(params.plant))) throw notFound(); },
   head: () => ({
     meta: [
       { property: "og:title", content: "Locker Inquiry" },
