@@ -5,5 +5,5 @@ import { z } from "zod";
 import { activePlantExists } from "./public-plant.server";
 
 export const publicPlantExists = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ code: z.string().regex(/^P[0-9]{1,3}[A-Z]{0,3}$/) }).parse(d))
+  .inputValidator((d) => z.object({ code: z.string().max(32).regex(/^P[0-9]+[A-Z]*$/) }).parse(d))
   .handler(async ({ data }) => activePlantExists(data.code));

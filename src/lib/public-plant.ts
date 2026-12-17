@@ -13,20 +13,16 @@ const known = new Map<string, boolean>();
 
 /**
  * True when a public QR address belongs to a plant in the plant list. The original
- * plant's bare addresses need no lookup. If the list cannot be read the page still
- * opens; its forms refuse a plant that does not exist.
+ * plant's bare addresses need no lookup. If the list cannot be read this throws, so the
+ * page shows a retryable error instead of opening for a plant that may not exist.
  */
 export async function isKnownPublicPlant(plant: string | undefined): Promise<boolean> {
   if (plant === undefined) return true;
-  if (!isPublicPlantParamWellFormed(plant)) return false;
+  if (plant.length > 32 || !isPublicPlantParamWellFormed(plant)) return false;
   const code = plant.toUpperCase();
   const cached = known.get(code);
   if (cached !== undefined) return cached;
-  try {
-    const exists = await publicPlantExists({ data: { code } });
-    if (typeof window !== "undefined") known.set(code, exists);
-    return exists;
-  } catch {
-    return true;
-  }
+  const exists = await publicPlantExists({ data: { code } });
+  if (typeof window !== "undefined") known.set(code, exists);
+  return exists;
 }

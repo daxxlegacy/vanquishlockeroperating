@@ -143,4 +143,5 @@
 - [x] Database 0025: plant P2A (order P1, P2, P2A, P3), Full Locker only, Farid's access, plant codes no longer a fixed list.
 - [x] Public /p2a/... addresses checked against the plant list; browser storage of P2 no longer overlaps P2A.
 - [x] Shared lockers switched on in P2A at Farid's request (data change after 0025).
+- [x] Review: unknown or unverifiable plant addresses no longer open a public page. Not done: shared-lockers-on for P2A is a live setting, not in a migration (data-only; needs Farid to ask).
 - [x] Verified in the preview: chooser and header order, every page empty with no errors in P2A, Add Locker shows only Full Locker, QR addresses /p2a/..., P1 11,490 / P2 1,260 / P3 588 unchanged; rollback-only server test for the 1A test locker and a non-admin without P2A.
