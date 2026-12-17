@@ -87,7 +87,7 @@ export function plantCategoryLabel(code: string | null | undefined): string {
   if (!code) return "—";
   return plantCategories().find((c) => c.code === code)?.label
     ?? STANDARD_CATEGORIES.find((c) => c.code === code)?.label
-    ?? (code === "idl" ? "IDL Locker" : code === "rented" ? "Rented Locker" : code);
+    ?? (code === "idl" ? "IDL Locker" : code);
 }
 
 /** Stored category of a locker in a manual plant: the stored value, else the given one, else the plant's first. */

@@ -43,7 +43,9 @@ test("001 to 090 sort in order and a typed range stays within the three-digit lo
 
 test("Reclassify refuses to move a three-digit locker out of Rented Locker or a lettered locker into it", () => {
   const lockers = [{ id: "a", locker_number: "001", location: "Walkway Café", category: "rented" }, { id: "b", locker_number: "139A", location: "Walkway Café", category: "main" }];
-  const p = buildReclassifyPreview([{ lockerNumber: "001", category: "main" }, { lockerNumber: "139A", category: "rented" }], lockers);
+  const cats = [{ code: "main", label: "Full Locker" }, { code: "rented", label: "Rented Locker DSO" }];
+  const p = buildReclassifyPreview([{ lockerNumber: "001", category: "main" }, { lockerNumber: "139A", category: "rented" }], lockers, cats);
   assert.equal(p.moves.length, 0);
   assert.equal(p.problems.length, 2);
+  assert.ok(p.problems.every((x) => x.reason.includes("Rented Locker DSO")));
 });

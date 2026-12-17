@@ -723,10 +723,11 @@ function AddLockerDialog({
   const handleSave = async () => {
     if (saving) return;
     const normalized = normalizedNewLockerNumber(number);
+    const rentedLabel = plantCategoryLabel("rented");
     if (!validNewLockerNumber(normalized, manualCategories ? category : undefined)) {
       setErrorMessage(manualCategories && /^[0-9]+$/.test(normalized)
-        ? (category === "rented" ? "A Rented Locker number has exactly 3 digits, for example 001" : "A number made of digits only is for Rented Locker; add a letter, for example 12A")
-        : category === "rented" && manualCategories ? "A Rented Locker number has exactly 3 digits, for example 001" : "Enter a valid locker number, for example 12A or AA01");
+        ? (category === "rented" ? `A ${rentedLabel} number has exactly 3 digits, for example 001` : `A number made of digits only is for ${rentedLabel}; add a letter, for example 12A`)
+        : category === "rented" && manualCategories ? `A ${rentedLabel} number has exactly 3 digits, for example 001` : "Enter a valid locker number, for example 12A or AA01");
       return;
     }
     if (firstLocation ? !location.trim() : !existingLocations.includes(location)) {

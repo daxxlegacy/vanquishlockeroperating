@@ -67,18 +67,16 @@ function SharedTag() {
   return <Badge variant="secondary" className="ml-1.5 shrink-0 text-[10px] px-1.5 py-0 align-middle">Shared</Badge>;
 }
 
-const CATEGORY_LABEL: Record<OccCategory, string> = {
+const CATEGORY_LABEL: Partial<Record<OccCategory, string>> = {
   main: "Full Locker (Occupied + Vacant)",
   staff: "Staff Locker (Occupied + Staff)",
   shoe: "Shoe Locker (Occupied + Shoe)",
   hr: "HR Locker (LK01–LK40)",
-  idl: "IDL Locker",
-  rented: "Rented Locker",
 };
 
 /** Category name for messages: the plant's own label where categories are stored on the locker. */
 function categoryLabel(cat: OccCategory): string {
-  return isManualPlant() ? plantCategoryLabel(cat) : CATEGORY_LABEL[cat];
+  return isManualPlant() ? plantCategoryLabel(cat) : CATEGORY_LABEL[cat] ?? plantCategoryLabel(cat);
 }
 
 const ROW_HEIGHT = 44;

@@ -153,3 +153,7 @@
 - [x] Verified in the preview: P1 unchanged, P2 100A set 2 / take / take / third blocked / return, log with admin email, Numeric Lock without controls, bulk preview by location (377) and a confirmed 3-locker range; test data removed.
 - [x] Review fixes (0027): hand-edited status can no longer contradict the counts; log email comes from the signed-in account.
 - [ ] Not clicked: Terminate warning (no occupied P2 locker with a key taken), bulk file upload, Excel export, phone layout.
+
+# Rented Locker DSO label and NationGate lockers (P2)
+- [x] Label of P2 category 'rented' is "Rented Locker DSO" (setup row); no hard-coded label left in code or in the 3-digit refusal messages (0028); files accept the new label, the old one and the code. Verified in P2 (90), P1 / P2A / P3 unchanged.
+- [ ] NationGate Step 1 preview sent (category 'nationgate', P7-0749 … P7-0798 at Walkway Café, Pull Key Lock Rectangle). Waiting on Farid's OK before Step 2.

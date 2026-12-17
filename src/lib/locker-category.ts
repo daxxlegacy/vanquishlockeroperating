@@ -12,7 +12,7 @@
 // Plants that store the category on each locker (Full Locker / IDL Locker) never use
 // this derivation: deriveOccCategoryOr returns their stored value instead.
 import type { OccCategory } from "@/lib/occupancy-cache";
-import { isManualPlant, manualCategoryOf } from "@/lib/plant-categories";
+import { isManualPlant, manualCategoryOf, plantCategoryLabel } from "@/lib/plant-categories";
 
 export const OCC_CATEGORIES: OccCategory[] = ["main", "staff", "shoe", "hr"];
 
@@ -21,8 +21,9 @@ export const OCC_CATEGORY_SHORT: Record<OccCategory, string> = {
   staff: "Staff Locker",
   shoe: "Shoe Locker",
   hr: "HR Locker",
-  idl: "IDL Locker",
-  rented: "Rented Locker",
+  // Categories a plant stores on its lockers are named by that plant's own setup.
+  get idl() { return plantCategoryLabel("idl"); },
+  get rented() { return plantCategoryLabel("rented"); },
 };
 
 export function normalizeLockerNumber(raw: string | null | undefined): string {

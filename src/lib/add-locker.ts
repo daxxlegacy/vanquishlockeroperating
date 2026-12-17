@@ -6,7 +6,7 @@ export function normalizedNewLockerNumber(raw: string): string {
   return raw.trim().toUpperCase();
 }
 
-/** `storedCategory` is given only in plants that store the category; three digits fit Rented Locker only. */
+/** `storedCategory` is given only in plants that store the category; three digits fit the rented category only. */
 export function validNewLockerNumber(raw: string, storedCategory?: string): boolean {
   return lockerNumberFitsCategory(normalizedNewLockerNumber(raw), storedCategory);
 }

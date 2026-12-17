@@ -20,7 +20,7 @@ export function normalizeReclassifyNumber(raw: unknown): string {
 }
 
 
-/** Accepts a category code or its label, with or without the word "Locker". */
+/** Accepts a category code or its label, with or without the word "Locker"; so an earlier label that was the code plus "Locker" still matches. */
 export function matchReclassifyCategory(raw: unknown, categories: ReclassifyCategory[]): string | null {
   const key = (v: string) => v.toLowerCase().replace(/lockers?/g, "").replace(/[^a-z0-9]/g, "");
   const wanted = key(String(raw ?? ""));
@@ -68,7 +68,9 @@ export function expandLockerInput(text: string, lockers: { locker_number: string
 }
 
 /** Sorts each requested locker into: to move, already in that category, not found, or a problem. */
-export function buildReclassifyPreview(requests: ReclassifyRequest[], lockers: ReclassifyLocker[]): ReclassifyPreview {
+export function buildReclassifyPreview(requests: ReclassifyRequest[], lockers: ReclassifyLocker[], categories: ReclassifyCategory[] = []): ReclassifyPreview {
+  // The category's name comes from the plant's setup, never from this file.
+  const rentedLabel = categories.find((c) => c.code === RENTED_CATEGORY)?.label ?? "the rented category";
   const byNumber = new Map(lockers.map((l) => [normalizeReclassifyNumber(l.locker_number), l]));
   const preview: ReclassifyPreview = { moves: [], already: [], notFound: [], problems: [] };
   const wanted = new Map<string, string>();
@@ -88,11 +90,11 @@ export function buildReclassifyPreview(requests: ReclassifyRequest[], lockers: R
     const locker = byNumber.get(n);
     if (!locker) { preview.notFound.push(n); continue; }
     if (isDigitsOnlyNumber(n) && r.category !== RENTED_CATEGORY) {
-      preview.problems.push({ lockerNumber: n, reason: "A 3-digit locker number can only be a Rented Locker" });
+      preview.problems.push({ lockerNumber: n, reason: `A 3-digit locker number can only be in ${rentedLabel}` });
       continue;
     }
     if (!isDigitsOnlyNumber(n) && r.category === RENTED_CATEGORY) {
-      preview.problems.push({ lockerNumber: n, reason: "Rented Locker holds only 3-digit numbers such as 001" });
+      preview.problems.push({ lockerNumber: n, reason: `${rentedLabel} holds only 3-digit numbers such as 001` });
       continue;
     }
     if (locker.category === r.category) preview.already.push(locker);

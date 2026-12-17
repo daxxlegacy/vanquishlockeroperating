@@ -51,7 +51,7 @@ export function ManualReclassifyTab() {
   }, [live]);
 
   const show = (requests: ReclassifyRequest[], extraProblems: ReclassifyPreview["problems"], from: string) => {
-    const p = buildReclassifyPreview(requests, live);
+    const p = buildReclassifyPreview(requests, live, categories);
     p.problems.unshift(...extraProblems);
     p.moves.sort((a, b) => compareLockerNumbers(a.locker.locker_number, b.locker.locker_number));
     setPreview(p);
