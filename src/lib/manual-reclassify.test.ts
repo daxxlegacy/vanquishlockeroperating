@@ -62,5 +62,5 @@ test("the preview separates lockers to move, already there, not found and proble
 test("a file may name the rented category by its new label, its old label or its code", () => {
   const cats = [...CATS, { code: "rented", label: "Rented Locker DSO" }];
   for (const v of ["Rented Locker DSO", "rented locker dso", "Rented Locker", "Rented", "rented"]) assert.equal(matchReclassifyCategory(v, cats), "rented");
-  assert.equal(matchReclassifyCategory("Rented Locker NationGate", cats), null);
+  assert.equal(matchReclassifyCategory("Rented Locker NationGate", [...cats, { code: "nationgate", label: "Rented Locker NationGate" }]), "nationgate");
 });

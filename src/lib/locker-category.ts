@@ -24,6 +24,7 @@ export const OCC_CATEGORY_SHORT: Record<OccCategory, string> = {
   // Categories a plant stores on its lockers are named by that plant's own setup.
   get idl() { return plantCategoryLabel("idl"); },
   get rented() { return plantCategoryLabel("rented"); },
+  get nationgate() { return plantCategoryLabel("nationgate"); },
 };
 
 export function normalizeLockerNumber(raw: string | null | undefined): string {

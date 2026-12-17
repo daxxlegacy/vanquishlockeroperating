@@ -2,7 +2,7 @@
 // Rules for moving lockers between the categories of a plant that stores them
 // (Full Locker / IDL Locker): reading typed ranges and lists, and building the preview.
 import { compareLockerNumbers, lockerSortKey } from "@/lib/locker-utils";
-import { isDigitsOnlyNumber, lockerNumberWellFormed, RENTED_CATEGORY } from "@/lib/locker-number-format";
+import { isDigitsOnlyNumber, isNationGateNumber, lockerNumberWellFormed, NATIONGATE_CATEGORY, numberSeries, RENTED_CATEGORY, type SpecialNumberForms } from "@/lib/locker-number-format";
 
 export type ReclassifyCategory = { code: string; label: string };
 export type ReclassifyLocker = { id: string; locker_number: string; location: string; category: string | null };
@@ -33,26 +33,30 @@ export function matchReclassifyCategory(raw: unknown, categories: ReclassifyCate
  * new lines or spaces; "94A-138F" (or "94A to 138F") means every existing locker from
  * the first to the last in natural order.
  */
-export function expandLockerInput(text: string, lockers: { locker_number: string }[], rentedAllowed = false): { numbers: string[]; problems: { lockerNumber: string; reason: string }[] } {
+export function expandLockerInput(text: string, lockers: { locker_number: string }[], forms: SpecialNumberForms | boolean = false): { numbers: string[]; problems: { lockerNumber: string; reason: string }[] } {
   const numbers: string[] = [];
   const seen = new Set<string>();
   const problems: { lockerNumber: string; reason: string }[] = [];
   const add = (n: string) => { if (!seen.has(n)) { seen.add(n); numbers.push(n); } };
-  const valid = (n: string) => lockerNumberWellFormed(n, rentedAllowed);
+  const valid = (n: string) => lockerNumberWellFormed(n, forms);
   const sorted = [...lockers].sort((a, b) => compareLockerNumbers(a.locker_number, b.locker_number));
 
   for (const chunk of text.split(/[\n,;]+/)) {
     const entry = chunk.trim();
     if (!entry) continue;
-    const range = /^(\S+?)\s*(?:-|–|—|\bto\b)\s*(\S+)$/i.exec(entry);
+    // A NationGate number holds a hyphen itself (P7-0749), so it is read before the
+    // hyphen is taken as "from - to".
+    const whole = normalizeReclassifyNumber(entry);
+    if (isNationGateNumber(whole) && valid(whole)) { add(whole); continue; }
+    const range = /^(P7-\d{4})\s*(?:-|–|—|\bto\b)\s*(P7-\d{4})$/i.exec(entry) ?? /^(\S+?)\s*(?:-|–|—|\bto\b)\s*(\S+)$/i.exec(entry);
     if (range) {
       let a = normalizeReclassifyNumber(range[1]);
       let b = normalizeReclassifyNumber(range[2]);
       if (!valid(a) || !valid(b)) { problems.push({ lockerNumber: entry, reason: "Not a valid range" }); continue; }
-      // A range never mixes three-digit Rented numbers with digits+letters numbers.
-      if (lockerSortKey(a)[0] !== lockerSortKey(b)[0] || isDigitsOnlyNumber(a) !== isDigitsOnlyNumber(b)) { problems.push({ lockerNumber: entry, reason: "Range must start and end in the same number series" }); continue; }
+      // A range never mixes number series (three-digit, P7-0000, digits+letters, letters+digits).
+      if (lockerSortKey(a)[0] !== lockerSortKey(b)[0] || numberSeries(a) !== numberSeries(b)) { problems.push({ lockerNumber: entry, reason: "Range must start and end in the same number series" }); continue; }
       if (compareLockerNumbers(a, b) > 0) [a, b] = [b, a];
-      const inside = sorted.filter((l) => isDigitsOnlyNumber(l.locker_number) === isDigitsOnlyNumber(a) && compareLockerNumbers(a, l.locker_number) <= 0 && compareLockerNumbers(l.locker_number, b) <= 0);
+      const inside = sorted.filter((l) => numberSeries(normalizeReclassifyNumber(l.locker_number)) === numberSeries(a) && compareLockerNumbers(a, l.locker_number) <= 0 && compareLockerNumbers(l.locker_number, b) <= 0);
       if (inside.length === 0) { problems.push({ lockerNumber: entry, reason: "No lockers in this range" }); continue; }
       for (const l of inside) add(normalizeReclassifyNumber(l.locker_number));
       continue;
@@ -71,6 +75,7 @@ export function expandLockerInput(text: string, lockers: { locker_number: string
 export function buildReclassifyPreview(requests: ReclassifyRequest[], lockers: ReclassifyLocker[], categories: ReclassifyCategory[] = []): ReclassifyPreview {
   // The category's name comes from the plant's setup, never from this file.
   const rentedLabel = categories.find((c) => c.code === RENTED_CATEGORY)?.label ?? "the rented category";
+  const nationGateLabel = categories.find((c) => c.code === NATIONGATE_CATEGORY)?.label ?? "the NationGate category";
   const byNumber = new Map(lockers.map((l) => [normalizeReclassifyNumber(l.locker_number), l]));
   const preview: ReclassifyPreview = { moves: [], already: [], notFound: [], problems: [] };
   const wanted = new Map<string, string>();
@@ -95,6 +100,14 @@ export function buildReclassifyPreview(requests: ReclassifyRequest[], lockers: R
     }
     if (!isDigitsOnlyNumber(n) && r.category === RENTED_CATEGORY) {
       preview.problems.push({ lockerNumber: n, reason: `${rentedLabel} holds only 3-digit numbers such as 001` });
+      continue;
+    }
+    if (isNationGateNumber(n) && r.category !== NATIONGATE_CATEGORY) {
+      preview.problems.push({ lockerNumber: n, reason: `A P7- locker number can only be in ${nationGateLabel}` });
+      continue;
+    }
+    if (!isNationGateNumber(n) && r.category === NATIONGATE_CATEGORY) {
+      preview.problems.push({ lockerNumber: n, reason: `${nationGateLabel} holds only numbers such as P7-0749` });
       continue;
     }
     if (locker.category === r.category) preview.already.push(locker);

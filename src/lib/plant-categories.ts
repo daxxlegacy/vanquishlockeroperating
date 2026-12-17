@@ -5,11 +5,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import { currentPlantId } from "@/lib/plant";
 
-export type CategoryCode = "main" | "staff" | "shoe" | "hr" | "idl" | "rented";
+export type CategoryCode = "main" | "staff" | "shoe" | "hr" | "idl" | "rented" | "nationgate";
 export type PlantCategory = { code: CategoryCode; label: string; sortOrder: number; unitsPerCabinet: number | null };
 export type PlantCategoryConfig = { plantId: string | null; scheme: "standard" | "manual"; categories: PlantCategory[]; /** One locker may be used by two people in this plant. */ allowShared: boolean; /** This plant counts its spare keys (total, taken, available). */ trackSpareKeys: boolean };
 
-const CODES: readonly CategoryCode[] = ["main", "staff", "shoe", "hr", "idl", "rented"];
+const CODES: readonly CategoryCode[] = ["main", "staff", "shoe", "hr", "idl", "rented", "nationgate"];
 
 export const STANDARD_CATEGORIES: PlantCategory[] = [
   { code: "main", label: "Full Locker", sortOrder: 1, unitsPerCabinet: 18 },

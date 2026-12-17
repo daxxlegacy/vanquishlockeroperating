@@ -724,6 +724,11 @@ function AddLockerDialog({
     if (saving) return;
     const normalized = normalizedNewLockerNumber(number);
     const rentedLabel = plantCategoryLabel("rented");
+    if (manualCategories && (category === "nationgate" || normalized.includes("-")) && !(category === "nationgate" && validNewLockerNumber(normalized, category))) {
+      const label = plantCategoryLabel("nationgate");
+      setErrorMessage(category === "nationgate" ? `A ${label} number is P7- followed by 4 digits, for example P7-0749` : manualCategories.some((c) => c.code === "nationgate") ? `A number with a hyphen is for ${label} only` : "Enter a valid locker number, for example 12A or AA01");
+      return;
+    }
     if (!validNewLockerNumber(normalized, manualCategories ? category : undefined)) {
       setErrorMessage(manualCategories && /^[0-9]+$/.test(normalized)
         ? (category === "rented" ? `A ${rentedLabel} number has exactly 3 digits, for example 001` : `A number made of digits only is for ${rentedLabel}; add a letter, for example 12A`)
@@ -772,7 +777,7 @@ function AddLockerDialog({
       <form onSubmit={(e) => { e.preventDefault(); void handleSave(); }} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="add-locker-number">Locker Number *</Label>
-          <Input id="add-locker-number" value={number} onChange={(e) => { setNumber(e.target.value); setErrorMessage(null); }} placeholder={manualCategories ? (category === "rented" ? "e.g. 001" : "e.g. 12A, B13, AA1") : "e.g. 12A, A01, LK01, AA01"} required disabled={saving} />
+          <Input id="add-locker-number" value={number} onChange={(e) => { setNumber(e.target.value); setErrorMessage(null); }} placeholder={manualCategories ? (category === "rented" ? "e.g. 001" : category === "nationgate" ? "e.g. P7-0749" : "e.g. 12A, B13, AA1") : "e.g. 12A, A01, LK01, AA01"} required disabled={saving} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="add-locker-location">Location *</Label>

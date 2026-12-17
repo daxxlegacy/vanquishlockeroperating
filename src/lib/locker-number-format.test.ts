@@ -49,3 +49,40 @@ test("Reclassify refuses to move a three-digit locker out of Rented Locker or a 
   assert.equal(p.problems.length, 2);
   assert.ok(p.problems.every((x) => x.reason.includes("Rented Locker DSO")));
 });
+
+test("a NationGate number is P7- plus four digits, and only that category takes a hyphen", () => {
+  for (const n of ["P7-0749", "P7-0798", "P7-0001"]) assert.equal(lockerNumberFitsCategory(n, "nationgate"), true);
+  for (const n of ["P7-749", "P70749", "P8-0749", "P7-07490", "001", "139A", "P7"]) assert.equal(lockerNumberFitsCategory(n, "nationgate"), false);
+  for (const c of ["main", "idl", "rented", undefined]) assert.equal(lockerNumberFitsCategory("P7-0749", c), false);
+  assert.equal(validNewLockerNumber("p7-0750 ", "nationgate"), true);
+  assert.equal(validNewLockerNumber("P7-0750"), false);
+});
+
+test("P7- numbers are well formed only where the plant has the NationGate category", () => {
+  assert.equal(lockerNumberWellFormed("P7-0749", { rented: true, nationgate: true }), true);
+  assert.equal(lockerNumberWellFormed("P7-0749", { rented: true, nationgate: false }), false);
+  assert.equal(lockerNumberWellFormed("P7-0749", true), false);
+  assert.equal(lockerNumberWellFormed("1411E", { rented: false, nationgate: false }), true);
+});
+
+test("P7- numbers sort in order as one run, and typed lists and ranges read the hyphen correctly", () => {
+  const nums = ["P7-0751", "001", "P7-0749", "139A", "B13", "P7-0750", "AA1"];
+  const sorted = [...nums].sort(compareLockerNumbers);
+  assert.deepEqual(sorted.slice(-3), ["P7-0749", "P7-0750", "P7-0751"]);
+  const lockers = nums.map((n) => ({ locker_number: n }));
+  const forms = { rented: true, nationgate: true };
+  assert.deepEqual(expandLockerInput("P7-0750", lockers, forms), { numbers: ["P7-0750"], problems: [] });
+  assert.deepEqual(expandLockerInput("P7-0749-P7-0751", lockers, forms).numbers, ["P7-0749", "P7-0750", "P7-0751"]);
+  assert.deepEqual(expandLockerInput("p7-0749 to p7-0750, 139A", lockers, forms).numbers, ["P7-0749", "P7-0750", "139A"]);
+  assert.equal(expandLockerInput("139A-P7-0750", lockers, forms).numbers.length, 0);
+  assert.equal(expandLockerInput("P7-0750", lockers, { rented: true, nationgate: false }).numbers.length, 0);
+});
+
+test("Reclassify keeps P7- lockers in NationGate and other numbers out of it", () => {
+  const lockers = [{ id: "a", locker_number: "P7-0749", location: "Walkway Café", category: "nationgate" }, { id: "b", locker_number: "139A", location: "Walkway Café", category: "main" }];
+  const cats = [{ code: "main", label: "Full Locker" }, { code: "nationgate", label: "Rented Locker NationGate" }];
+  const p = buildReclassifyPreview([{ lockerNumber: "P7-0749", category: "main" }, { lockerNumber: "139A", category: "nationgate" }], lockers, cats);
+  assert.equal(p.moves.length, 0);
+  assert.equal(p.problems.length, 2);
+  assert.ok(p.problems.every((x) => x.reason.includes("Rented Locker NationGate")));
+});

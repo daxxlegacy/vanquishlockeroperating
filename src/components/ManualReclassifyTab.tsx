@@ -13,6 +13,7 @@ import {
   buildReclassifyPreview, expandLockerInput, matchReclassifyCategory, normalizeReclassifyNumber,
   type ReclassifyPreview, type ReclassifyRequest,
 } from "@/lib/manual-reclassify";
+import { specialNumberForms } from "@/lib/locker-number-format";
 import { compareLockerNumbers } from "@/lib/locker-utils";
 import { getXLSX } from "@/lib/xlsx-lazy";
 import { Card } from "@/components/ui/card";
@@ -59,7 +60,7 @@ export function ManualReclassifyTab() {
   };
 
   const previewTyped = () => {
-    const { numbers, problems } = expandLockerInput(text, live, categories.some((c) => c.code === "rented"));
+    const { numbers, problems } = expandLockerInput(text, live, specialNumberForms(categories));
     if (numbers.length === 0 && problems.length === 0) { toast.error("Enter at least one locker number or range"); return; }
     show(numbers.map((n) => ({ lockerNumber: n, category: target })), problems, "typed list");
   };

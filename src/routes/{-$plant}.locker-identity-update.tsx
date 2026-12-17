@@ -2,7 +2,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { publicPlantCode } from "@/lib/plant";
 import { isKnownPublicPlant } from "@/lib/public-plant";
-import { lockerNumberWellFormed, plantCodeHasRentedLockers } from "@/lib/locker-number-format";
+import { lockerNumberWellFormed, plantCodeSpecialForms } from "@/lib/locker-number-format";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,12 +31,12 @@ export const Route = createFileRoute("/{-$plant}/locker-identity-update")({
   component: LockerIdentityUpdatePage,
 });
 
-// Three-digit numbers (001) are accepted only in the plant that has Rented lockers.
-const lockerOk = (v: string) => lockerNumberWellFormed(v, plantCodeHasRentedLockers(publicPlantCode()));
+// Three-digit numbers (001) and P7-0000 numbers are accepted only in the plant that has those lockers.
+const lockerOk = (v: string) => lockerNumberWellFormed(v, plantCodeSpecialForms(publicPlantCode()));
 
 const ERR = {
   lockerFormat: "Nombor loker mesti digit+huruf (cth. 1411E) atau huruf+digit (cth. B08).",
-  lockerFormatRented: "Nombor loker mesti digit+huruf (cth. 139A), huruf+digit (cth. B08) atau tepat 3 digit (cth. 001).",
+  lockerFormatRented: "Nombor loker mesti digit+huruf (cth. 139A), huruf+digit (cth. B08), tepat 3 digit (cth. 001) atau P7- diikuti 4 digit (cth. P7-0749).",
   badge: "Sila masukkan nombor pekerja / badge anda.",
   name: "Sila masukkan nama penuh anda.",
   stillUsing: "Sila jawab sama ada anda masih menggunakan loker ini.",

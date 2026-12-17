@@ -204,6 +204,13 @@
       "when": 1797473616274,
       "tag": "0028_category_messages_use_plant_label",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797474432261,
+      "tag": "0029_nationgate_category",
+      "breakpoints": true
     }
   ]
 }

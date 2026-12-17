@@ -17,6 +17,7 @@ import { useLockers } from "@/lib/lockers-cache";
 import { isCombinationLock } from "@/lib/combination-lock";
 import { compareLockerNumbers } from "@/lib/locker-utils";
 import { expandLockerInput, normalizeReclassifyNumber } from "@/lib/manual-reclassify";
+import { specialNumberForms } from "@/lib/locker-number-format";
 import { isManualPlant, plantCategories } from "@/lib/plant-categories";
 import { buildBulkTotalPreview, parseKeyTotal, SPARE_KEY_TOTAL_MAX, type BulkTotalPreview, type BulkTotalRequest } from "@/lib/spare-key-qty";
 import { bulkSetSpareKeyTotals } from "@/lib/spare-key-actions";
@@ -75,7 +76,7 @@ export function BulkSpareKeyTotalDialog({ open, onClose }: { open: boolean; onCl
       keyLock !== "all" ? (keyLock === BLANK_LOCK ? "no key lock set" : keyLock) : null,
     ].filter(Boolean);
     if (text.trim()) {
-      const { numbers, problems } = expandLockerInput(text, live, categories.some((c) => c.code === "rented"));
+      const { numbers, problems } = expandLockerInput(text, live, specialNumberForms(categories));
       const pool = new Map(live.map((l) => [normalizeReclassifyNumber(l.locker_number), l]));
       // A typed list is narrowed by the chosen filters; numbers outside them are reported.
       const kept: BulkTotalRequest[] = [];
