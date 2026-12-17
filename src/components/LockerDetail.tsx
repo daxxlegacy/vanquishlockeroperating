@@ -25,7 +25,7 @@ import { LockerChangeHistory } from "@/components/operations/LockerChangeHistory
 import { SharedLockerSection } from "@/components/SharedLockerSection";
 import { sharedLockersAllowed, spareKeyQtyTracked } from "@/lib/plant-categories";
 import { KeyAvailabilityBadge, SpareKeyButtons, useSpareKeyActions } from "@/components/SpareKeyControls";
-import { keyCounts, keysLabel } from "@/lib/spare-key-qty";
+import { keyCounts, keysLabel, statusForCounts } from "@/lib/spare-key-qty";
 import { usePermissions } from "@/lib/permissions";
 
 type Locker = Database["public"]["Tables"]["lockers"]["Row"];
@@ -195,6 +195,11 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
     onClose();
   };
 
+  // A counted locker's Available / Taken comes from its counts, so only that one and the manual statuses are offered.
+  const countedStatusOptions = trackKeys && locker.spare_key_total != null
+    ? [...new Set([statusForCounts(null, locker.spare_key_total, locker.spare_key_taken) ?? "unknown", locker.spare_key_status ?? "unknown", "missing", "taken_for_cleaning"])]
+    : null;
+
   const keyBlock = (
     <div className="rounded-md border bg-muted/30 p-3 space-y-2" data-testid="locker-keys">
       <div className="flex items-center gap-2 flex-wrap">
@@ -234,10 +239,11 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
                   <SelectField
                     label="Spare Key Status"
                     value={locker.spare_key_status ?? "unknown"}
-                    options={SPARE_DETAIL_OPTIONS}
+                    options={countedStatusOptions ?? SPARE_DETAIL_OPTIONS}
                     onChange={(v) => update("spare_key_status", v)}
                     disabled={!isAdmin}
                   />
+                  {countedStatusOptions && <p className="text-xs text-muted-foreground">Available and Taken follow the key counts above; only Missing and Taken for cleaning are set by hand.</p>}
                 </>
               )}
             </div>
