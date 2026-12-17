@@ -42,7 +42,7 @@ const COLS = [
 const GRID_TEMPLATE = COLS.map((c) => `${c.w}px`).join(" ");
 const GRID_TOTAL_WIDTH = COLS.reduce((s, c) => s + c.w, 0);
 // Plants that count spare keys add Total / Taken / Available and the key actions.
-const QTY_COLS = [...COLS, { key: "total", w: 80 }, { key: "taken", w: 80 }, { key: "avail", w: 110 }, { key: "actions", w: 400 }];
+const QTY_COLS = [{ key: "num", w: 120 }, { key: "loc", w: 180 }, { key: "spare", w: 190 }, { key: "total", w: 70 }, { key: "taken", w: 70 }, { key: "avail", w: 100 }, { key: "actions", w: 420 }];
 const QTY_GRID_TEMPLATE = QTY_COLS.map((c) => `${c.w}px`).join(" ");
 const QTY_GRID_TOTAL_WIDTH = QTY_COLS.reduce((s, c) => s + c.w, 0);
 const SPARE_OPTIONS = [

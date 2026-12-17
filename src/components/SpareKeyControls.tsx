@@ -22,14 +22,14 @@ import type { Database } from "@/integrations/supabase/types";
 
 type Locker = Database["public"]["Tables"]["lockers"]["Row"];
 
-/** "1/2" in green, amber when the last key is out, red at 0 available, "—" while the total is unknown. */
+/** "1/2" in green while a key is available, red at 0 available, "—" while the total is unknown. */
 export function KeyAvailabilityBadge({ locker }: { locker: Locker }) {
   const c = keyCounts(locker);
   if (!c) return <span className="text-xs text-muted-foreground">N/A</span>;
   if (c.total == null) return <span className="text-muted-foreground" title="Total not set">—</span>;
   const tone = (c.available ?? 0) <= 0
     ? "border-destructive/40 bg-destructive/10 text-destructive"
-    : c.taken > 0 ? "border-warning/40 bg-warning/10 text-warning" : "border-success/40 bg-success/10 text-success";
+    : "border-success/40 bg-success/10 text-success";
   return (
     <Badge variant="outline" className={`font-mono tabular-nums ${tone}`} title={`${c.available} of ${c.total} spare keys available`}>
       {availableOfTotal(locker)}
@@ -66,8 +66,8 @@ export function SpareKeyButtons({ locker, isAdmin, busy, onTake, onReturn, onSet
       <Button type="button" size="sm" variant={locker.spare_key_total == null ? "default" : "ghost"} className="h-7 px-2 text-xs" disabled={busy} onClick={() => onSetTotal(locker)} aria-label={`Set total of ${n}`}>
         <Hash className="h-3.5 w-3.5 mr-1" /> Set total
       </Button>
-      <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => onHistory(locker)} aria-label={`Key history of ${n}`}>
-        <History className="h-3.5 w-3.5 mr-1" /> Key history
+      <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => onHistory(locker)} aria-label={`Key history of ${n}`} title="Key history">
+        <History className="h-3.5 w-3.5 mr-1" /> History
       </Button>
     </div>
   );

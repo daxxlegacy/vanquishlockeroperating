@@ -1,2 +1,3 @@
 # src/lib rules
 - Locker number formats: `src/lib/locker-number-format.ts` and SQL `locker_number_format_ok()`; digits-only numbers are valid only where the plant has the `rented` category, enforced by the `lockers_manual_category` trigger, and sort as one run after digits+letters in both `locker_sort_text` and `lockerSortKey` (reindex if the SQL changes).
+- Spare key quantities: gate UI on `spareKeyQtyTracked()`; counts change only through the `spare_key_*` RPCs (a guard trigger refuses direct edits), which lock the locker, write `spare_key_log` and set the status via `spare_key_status_for` (mirrored by `statusForCounts`); P1 stays off.

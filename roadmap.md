@@ -148,6 +148,7 @@
 
 # Spare key quantities (P2 / P2A / P3)
 - [x] Database 0026: plant setting, locker counts, log table, take / return / set total / bulk RPCs, status sync, out-of-keys filter and key totals; rollback-only rule test passed.
-- [ ] Spare Keys page: columns, cards, out-of-keys filter, actions, history, plant-wide log, bulk set total (filters, list, file).
-- [ ] Locker Detail and Lockers list "Keys: n/m available"; Terminate warning from counts.
-- [ ] Verify P1 unchanged, P2 take/return sequence, Numeric Lock without controls, bulk by location; tests and build.
+- [x] Spare Keys page: columns, cards, out-of-keys filter, actions, history, plant-wide log, bulk set total (filters, list, file).
+- [x] Locker Detail and Lockers list "Keys: n/m available"; Terminate warning from counts.
+- [x] Verified in the preview: P1 unchanged, P2 100A set 2 / take / take / third blocked / return, log with admin email, Numeric Lock without controls, bulk preview by location (377) and a confirmed 3-locker range; test data removed.
+- [ ] Not clicked: Terminate warning (no occupied P2 locker with a key taken), bulk file upload, Excel export, phone layout.
