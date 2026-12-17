@@ -23,7 +23,9 @@ import type { Database } from "@/integrations/supabase/types";
 import { NationalIdCell } from "@/components/NationalIdCell";
 import { LockerChangeHistory } from "@/components/operations/LockerChangeHistory";
 import { SharedLockerSection } from "@/components/SharedLockerSection";
-import { sharedLockersAllowed } from "@/lib/plant-categories";
+import { sharedLockersAllowed, spareKeyQtyTracked } from "@/lib/plant-categories";
+import { KeyAvailabilityBadge, SpareKeyButtons, useSpareKeyActions } from "@/components/SpareKeyControls";
+import { keyCounts, keysLabel } from "@/lib/spare-key-qty";
 import { usePermissions } from "@/lib/permissions";
 
 type Locker = Database["public"]["Tables"]["lockers"]["Row"];
@@ -58,6 +60,12 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
   const editedRef = useRef(false);
   // Status the locker had when the dialog opened — used to audit real changes.
   const originalStatusRef = useRef<string | null>(null);
+  // Plants that count spare keys: the saved counts and status come back into the window
+  // without touching the person's other unsaved edits.
+  const trackKeys = spareKeyQtyTracked();
+  const keyActions = useSpareKeyActions((saved) => setLocker((cur) => (cur && cur.id === saved.id
+    ? { ...cur, spare_key_total: saved.spare_key_total, spare_key_taken: saved.spare_key_taken, spare_key_status: saved.spare_key_status }
+    : cur)));
 
   useEffect(() => {
     if (!lockerId || !open) return;
@@ -187,8 +195,20 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
     onClose();
   };
 
+  const keyBlock = (
+    <div className="rounded-md border bg-muted/30 p-3 space-y-2" data-testid="locker-keys">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-sm font-medium">{keysLabel(locker) ?? "Keys: — (total not set)"}</span>
+        <KeyAvailabilityBadge locker={locker} />
+        {locker.spare_key_total != null && <span className="text-xs text-muted-foreground">{locker.spare_key_taken} taken</span>}
+      </div>
+      <SpareKeyButtons locker={locker} isAdmin={isAdmin} busy={keyActions.busyId === locker.id} onTake={keyActions.take} onReturn={keyActions.giveBack} onSetTotal={keyActions.setTotal} onHistory={keyActions.history} />
+    </div>
+  );
+
   return (
     <>
+      {trackKeys && keyActions.dialogs}
       <Dialog open={open} onOpenChange={onClose}>
         <DialogContent className="max-w-2xl w-[calc(100vw-2rem)] sm:w-full max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -209,6 +229,7 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
                 </>
               ) : (
                 <>
+                  {trackKeys && keyBlock}
                   <p className="text-sm text-muted-foreground">Update the spare key status for this locker.</p>
                   <SelectField
                     label="Spare Key Status"
@@ -232,6 +253,7 @@ export function LockerDetail({ lockerId, open, onClose, onUpdated, mode = "full"
                   </div>
                 </div>
               )}
+              {trackKeys && keyCounts(locker) && <div className="sm:col-span-2">{keyBlock}</div>}
               <Field label="Badge Number" value={locker.badge_number ?? ""} onChange={(v) => update("badge_number", v)} disabled={!isAdmin} />
               <Field label="Employee Name" value={locker.employee_name ?? ""} onChange={(v) => update("employee_name", v)} disabled={!isAdmin} />
               <Field label="Work Location" value={locker.work_location ?? ""} onChange={(v) => update("work_location", v)} disabled={!isAdmin} />

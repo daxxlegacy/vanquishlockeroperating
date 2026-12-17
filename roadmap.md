@@ -145,3 +145,9 @@
 - [x] Shared lockers switched on in P2A at Farid's request (data change after 0025).
 - [x] Review: unknown or unverifiable plant addresses no longer open a public page. Not done: shared-lockers-on for P2A is a live setting, not in a migration (data-only; needs Farid to ask).
 - [x] Verified in the preview: chooser and header order, every page empty with no errors in P2A, Add Locker shows only Full Locker, QR addresses /p2a/..., P1 11,490 / P2 1,260 / P3 588 unchanged; rollback-only server test for the 1A test locker and a non-admin without P2A.
+
+# Spare key quantities (P2 / P2A / P3)
+- [x] Database 0026: plant setting, locker counts, log table, take / return / set total / bulk RPCs, status sync, out-of-keys filter and key totals; rollback-only rule test passed.
+- [ ] Spare Keys page: columns, cards, out-of-keys filter, actions, history, plant-wide log, bulk set total (filters, list, file).
+- [ ] Locker Detail and Lockers list "Keys: n/m available"; Terminate warning from counts.
+- [ ] Verify P1 unchanged, P2 take/return sequence, Numeric Lock without controls, bulk by location; tests and build.

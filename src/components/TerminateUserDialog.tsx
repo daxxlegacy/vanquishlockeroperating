@@ -19,7 +19,10 @@ import { TerminationMetadataFields } from "@/components/TerminationMetadataField
 import { suggestedType, validTerminationMetadata, type TerminationMetadata, type ReasonCode } from "@/lib/termination-reasons";
 import { SharedTerminationChoice, useActiveSharers } from "@/components/SharedTerminationChoice";
 
+import { spareKeyQtyTracked } from "@/lib/plant-categories";
+import { keysLabel, takenKeysWarning } from "@/lib/spare-key-qty";
 const SPARE_KEY_WARNING_STATUSES = ["missing", "with_employee"];
+
 
 type Locker = Database["public"]["Tables"]["lockers"]["Row"];
 
@@ -41,6 +44,8 @@ export function TerminateUserDialog({ open, onOpenChange, locker, onTerminated }
   // Shared lockers only: the sharer takes over as main occupant when the main occupant leaves.
   const { sharers, loading: sharersLoading } = useActiveSharers(locker, open);
   const promote = sharers[0] ?? null;
+  // Plants that count spare keys warn from the counts instead of the status.
+  const trackKeys = spareKeyQtyTracked();
 
   const iso = parseBatchIntake(date);
   const dateOk = !!iso;
@@ -83,7 +88,14 @@ export function TerminateUserDialog({ open, onOpenChange, locker, onTerminated }
             <span className="text-xs uppercase tracking-wide text-muted-foreground">Spare Key:</span>
             <KeyBadge status={locker.spare_key_status} keyLock={locker.key_lock} />
           </div>
-          {!isCombinationLock(locker.key_lock) && SPARE_KEY_WARNING_STATUSES.includes(locker.spare_key_status ?? "unknown") && (
+          {trackKeys && keysLabel(locker) && <div className="text-xs text-muted-foreground">{keysLabel(locker)}</div>}
+          {trackKeys && takenKeysWarning(locker) && (
+            <p className="text-xs text-warning flex items-start gap-1" data-testid="taken-keys-warning">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              <span>{takenKeysWarning(locker)} — recommend recovering {locker.spare_key_taken === 1 ? "it" : "them"} before/after termination.</span>
+            </p>
+          )}
+          {!trackKeys && !isCombinationLock(locker.key_lock) && SPARE_KEY_WARNING_STATUSES.includes(locker.spare_key_status ?? "unknown") && (
             <p className="text-xs text-warning flex items-start gap-1">
               <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
               <span>

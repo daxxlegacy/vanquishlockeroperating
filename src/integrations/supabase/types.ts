@@ -854,6 +854,8 @@ export type Database = {
           sharer_count: number
           site_id: string
           spare_key_status: Database["public"]["Enums"]["key_status"] | null
+          spare_key_taken: number
+          spare_key_total: number | null
           status: Database["public"]["Enums"]["locker_status"]
           unit_type: string | null
           updated_at: string
@@ -884,6 +886,8 @@ export type Database = {
           sharer_count?: number
           site_id?: string
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
+          spare_key_taken?: number
+          spare_key_total?: number | null
           status?: Database["public"]["Enums"]["locker_status"]
           unit_type?: string | null
           updated_at?: string
@@ -913,6 +917,8 @@ export type Database = {
           sharer_count?: number
           site_id?: string
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
+          spare_key_taken?: number
+          spare_key_total?: number | null
           status?: Database["public"]["Enums"]["locker_status"]
           unit_type?: string | null
           updated_at?: string
@@ -1062,6 +1068,7 @@ export type Database = {
           id: string
           name: string
           sort_order: number
+          track_spare_key_qty: boolean
         }
         ComputedFields: never
         Insert: {
@@ -1073,6 +1080,7 @@ export type Database = {
           id?: string
           name: string
           sort_order?: number
+          track_spare_key_qty?: boolean
         }
         Update: {
           active?: boolean
@@ -1083,8 +1091,75 @@ export type Database = {
           id?: string
           name?: string
           sort_order?: number
+          track_spare_key_qty?: boolean
         }
         Relationships: []
+      }
+      spare_key_log: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          changed_by_email: string | null
+          id: string
+          locker_id: string | null
+          locker_number: string
+          note: string | null
+          quantity: number
+          site_id: string
+          taken_after: number
+          taken_before: number
+          taken_by_badge: string | null
+          taken_by_name: string | null
+          total_after: number | null
+          total_before: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_email?: string | null
+          id?: string
+          locker_id?: string | null
+          locker_number: string
+          note?: string | null
+          quantity?: number
+          site_id: string
+          taken_after?: number
+          taken_before?: number
+          taken_by_badge?: string | null
+          taken_by_name?: string | null
+          total_after?: number | null
+          total_before?: number | null
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_email?: string | null
+          id?: string
+          locker_id?: string | null
+          locker_number?: string
+          note?: string | null
+          quantity?: number
+          site_id?: string
+          taken_after?: number
+          taken_before?: number
+          taken_by_badge?: string | null
+          taken_by_name?: string | null
+          total_after?: number | null
+          total_before?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spare_key_log_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       status_change_log: {
         Row: {
@@ -1784,6 +1859,8 @@ export type Database = {
           sharer_count: number | null
           site_id: string | null
           spare_key_status: Database["public"]["Enums"]["key_status"] | null
+          spare_key_taken: number | null
+          spare_key_total: number | null
           status: Database["public"]["Enums"]["locker_status"] | null
           unit_type: string | null
           updated_at: string | null
@@ -1814,6 +1891,8 @@ export type Database = {
           sharer_count?: number | null
           site_id?: string | null
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
+          spare_key_taken?: number | null
+          spare_key_total?: number | null
           status?: Database["public"]["Enums"]["locker_status"] | null
           unit_type?: string | null
           updated_at?: string | null
@@ -1843,6 +1922,8 @@ export type Database = {
           sharer_count?: number | null
           site_id?: string | null
           spare_key_status?: Database["public"]["Enums"]["key_status"] | null
+          spare_key_taken?: number | null
+          spare_key_total?: number | null
           status?: Database["public"]["Enums"]["locker_status"] | null
           unit_type?: string | null
           updated_at?: string | null
@@ -1924,6 +2005,8 @@ export type Database = {
           sharer_count: number
           site_id: string
           spare_key_status: Database["public"]["Enums"]["key_status"] | null
+          spare_key_taken: number
+          spare_key_total: number | null
           status: Database["public"]["Enums"]["locker_status"]
           unit_type: string | null
           updated_at: string
@@ -2191,6 +2274,7 @@ export type Database = {
           _limit?: number
           _location?: string
           _offset?: number
+          _out_of_keys?: boolean
           _search?: string
           _site_id?: string
           _spare?: string
@@ -2209,6 +2293,49 @@ export type Database = {
       show_trgm: { Args: { "": string }; Returns: string[] }
       site_allows_shared: { Args: { _site_id: string }; Returns: boolean }
       site_id_from_code: { Args: { _code: string }; Returns: string }
+      site_tracks_spare_keys: { Args: { _site_id: string }; Returns: boolean }
+      spare_key_apply: {
+        Args: {
+          _action: string
+          _badge: string
+          _locker_id: string
+          _name: string
+          _note: string
+          _qty: number
+          _total: number
+        }
+        Returns: Json
+      }
+      spare_key_bulk_set_total: {
+        Args: { _changes: Json; _note?: string }
+        Returns: Json
+      }
+      spare_key_return: {
+        Args: { _locker_id: string; _note?: string; _qty?: number }
+        Returns: Json
+      }
+      spare_key_set_total: {
+        Args: { _locker_id: string; _note?: string; _total: number }
+        Returns: Json
+      }
+      spare_key_status_for: {
+        Args: {
+          _current: Database["public"]["Enums"]["key_status"]
+          _taken: number
+          _total: number
+        }
+        Returns: Database["public"]["Enums"]["key_status"]
+      }
+      spare_key_take: {
+        Args: {
+          _badge?: string
+          _locker_id: string
+          _name?: string
+          _note?: string
+          _qty?: number
+        }
+        Returns: Json
+      }
       submit_locker_identity_claim: {
         Args: {
           _badge_number: string

@@ -7,7 +7,7 @@ import { currentPlantId } from "@/lib/plant";
 
 export type CategoryCode = "main" | "staff" | "shoe" | "hr" | "idl" | "rented";
 export type PlantCategory = { code: CategoryCode; label: string; sortOrder: number; unitsPerCabinet: number | null };
-export type PlantCategoryConfig = { plantId: string | null; scheme: "standard" | "manual"; categories: PlantCategory[]; /** One locker may be used by two people in this plant. */ allowShared: boolean };
+export type PlantCategoryConfig = { plantId: string | null; scheme: "standard" | "manual"; categories: PlantCategory[]; /** One locker may be used by two people in this plant. */ allowShared: boolean; /** This plant counts its spare keys (total, taken, available). */ trackSpareKeys: boolean };
 
 const CODES: readonly CategoryCode[] = ["main", "staff", "shoe", "hr", "idl", "rented"];
 
@@ -17,7 +17,7 @@ export const STANDARD_CATEGORIES: PlantCategory[] = [
   { code: "shoe", label: "Shoe Locker", sortOrder: 3, unitsPerCabinet: 40 },
   { code: "hr", label: "HR Locker", sortOrder: 4, unitsPerCabinet: 40 },
 ];
-const STANDARD: PlantCategoryConfig = { plantId: null, scheme: "standard", categories: STANDARD_CATEGORIES, allowShared: false };
+const STANDARD: PlantCategoryConfig = { plantId: null, scheme: "standard", categories: STANDARD_CATEGORIES, allowShared: false, trackSpareKeys: false };
 
 const STORAGE_KEY = "lockerops.plant.categories.v1";
 let saved: PlantCategoryConfig | null = null;
@@ -28,7 +28,7 @@ function isCode(v: unknown): v is CategoryCode {
 
 /** Reads a category setup as the database or browser storage holds it; null when it is not usable. */
 export function parsePlantCategoryConfig(raw: unknown, plantId: string): PlantCategoryConfig | null {
-  const o = raw as { scheme?: unknown; categories?: unknown; allow_shared_lockers?: unknown; allowShared?: unknown } | null;
+  const o = raw as { scheme?: unknown; categories?: unknown; allow_shared_lockers?: unknown; allowShared?: unknown; track_spare_key_qty?: unknown; trackSpareKeys?: unknown } | null;
   if (!o || (o.scheme !== "standard" && o.scheme !== "manual") || !Array.isArray(o.categories)) return null;
   const categories: PlantCategory[] = [];
   for (const item of o.categories as Array<Record<string, unknown> | null>) {
@@ -44,7 +44,7 @@ export function parsePlantCategoryConfig(raw: unknown, plantId: string): PlantCa
   }
   if (o.scheme === "manual" && categories.length === 0) return null;
   categories.sort((a, b) => a.sortOrder - b.sortOrder);
-  return { plantId, scheme: o.scheme, categories, allowShared: (o.allow_shared_lockers ?? o.allowShared) === true };
+  return { plantId, scheme: o.scheme, categories, allowShared: (o.allow_shared_lockers ?? o.allowShared) === true, trackSpareKeys: (o.track_spare_key_qty ?? o.trackSpareKeys) === true };
 }
 
 if (typeof window !== "undefined") {
@@ -73,6 +73,12 @@ export function sharedLockersAllowed(): boolean {
   return !!saved && !!id && saved.plantId === id && saved.allowShared;
 }
 
+/** True when the plant in use counts its spare keys. The original plant never does. */
+export function spareKeyQtyTracked(): boolean {
+  const id = currentPlantId();
+  return !!saved && !!id && saved.plantId === id && saved.trackSpareKeys;
+}
+
 export function plantCategories(): PlantCategory[] {
   return plantCategoryConfig().categories;
 }
@@ -95,17 +101,17 @@ export function hasPlantCategoryConfig(plantId: string): boolean {
 }
 
 function signature(c: PlantCategoryConfig): string {
-  return JSON.stringify([c.scheme, c.categories.map((x) => [x.code, x.label, x.unitsPerCabinet]), c.allowShared]);
+  return JSON.stringify([c.scheme, c.categories.map((x) => [x.code, x.label, x.unitsPerCabinet]), c.allowShared, c.trackSpareKeys]);
 }
 
 /** Loads the category setup of the plant in use. Resolves true when it differs from what pages were using. */
 export async function loadPlantCategories(plantId: string): Promise<boolean> {
-  const before = signature(plantCategoryConfig()) + sharedLockersAllowed();
+  const before = signature(plantCategoryConfig()) + sharedLockersAllowed() + spareKeyQtyTracked();
   const { data, error } = await supabase.rpc("plant_categories");
   if (error) throw new Error(error.message);
   const next = parsePlantCategoryConfig(data, plantId);
   if (!next) throw new Error("Could not read this plant's categories");
   saved = next;
   try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-  return signature(plantCategoryConfig()) + sharedLockersAllowed() !== before;
+  return signature(plantCategoryConfig()) + sharedLockersAllowed() + spareKeyQtyTracked() !== before;
 }

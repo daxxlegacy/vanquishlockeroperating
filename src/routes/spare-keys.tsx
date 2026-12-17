@@ -1,5 +1,8 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
-import { isManualPlant, plantCategories, plantCategoryLabel } from "@/lib/plant-categories";
+import { isManualPlant, plantCategories, plantCategoryLabel, spareKeyQtyTracked } from "@/lib/plant-categories";
+import { KeyAvailabilityBadge, SpareKeyButtons, SpareKeyLogDialog, useSpareKeyActions } from "@/components/SpareKeyControls";
+import { BulkSpareKeyTotalDialog } from "@/components/BulkSpareKeyTotalDialog";
+import { keyCounts } from "@/lib/spare-key-qty";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { PageGuard } from "@/components/PageGuard";
 import { useEffect, useMemo, useState, memo } from "react";
@@ -15,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
-import { Search, Key, Plus, Download } from "lucide-react";
+import { Search, Key, Plus, Download, History, ListChecks } from "lucide-react";
 import { getXLSX } from "@/lib/xlsx-lazy";
 import { toast } from "sonner";
 import { List, type RowComponentProps } from "react-window";
@@ -38,6 +41,10 @@ const COLS = [
 ];
 const GRID_TEMPLATE = COLS.map((c) => `${c.w}px`).join(" ");
 const GRID_TOTAL_WIDTH = COLS.reduce((s, c) => s + c.w, 0);
+// Plants that count spare keys add Total / Taken / Available and the key actions.
+const QTY_COLS = [...COLS, { key: "total", w: 80 }, { key: "taken", w: 80 }, { key: "avail", w: 110 }, { key: "actions", w: 400 }];
+const QTY_GRID_TEMPLATE = QTY_COLS.map((c) => `${c.w}px`).join(" ");
+const QTY_GRID_TOTAL_WIDTH = QTY_COLS.reduce((s, c) => s + c.w, 0);
 const SPARE_OPTIONS = [
   "missing",
   "available",
@@ -75,23 +82,29 @@ function SpareKeysPage() {
   // Plants that store the category on each locker can filter by it.
   const manualCategories = isManualPlant() ? plantCategories() : null;
   const [categoryFilter, setCategoryFilter] = useState("all");
+  // Plants that count spare keys (never the original plant) get the counts, actions and log.
+  const tracked = spareKeyQtyTracked();
+  const [outOfKeys, setOutOfKeys] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const keyActions = useSpareKeyActions();
   const [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState(1);
 
   useEffect(() => { if (!loading && !user) navigate({ to: "/auth" }); }, [user, loading, navigate]);
 
   const query: SpareKeysQuery = useMemo(
-    () => ({ page, search: debouncedSearch, spareFilter, locFilter, ...(manualCategories ? { categoryFilter } : {}) }),
+    () => ({ page, search: debouncedSearch, spareFilter, locFilter, ...(manualCategories ? { categoryFilter } : {}), ...(tracked && outOfKeys ? { outOfKeys: true } : {}) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [page, debouncedSearch, spareFilter, locFilter, categoryFilter],
+    [page, debouncedSearch, spareFilter, locFilter, categoryFilter, tracked, outOfKeys],
   );
   const {
-    rows, total, eligibleTotal, counts, locations,
+    rows, total, eligibleTotal, counts, locations, keys,
     loading: rowsLoading, refreshing,
   } = useSpareKeysPage(query, SPARE_PAGE_SIZE);
   const filtered = rows ?? [];
 
-  useEffect(() => { setPage(1); }, [debouncedSearch, spareFilter, locFilter, categoryFilter]);
+  useEffect(() => { setPage(1); }, [debouncedSearch, spareFilter, locFilter, categoryFilter, outOfKeys]);
 
   if (loading || !user) return <div className="min-h-screen" />;
 
@@ -117,6 +130,12 @@ function SpareKeysPage() {
             >
               <Download className="h-4 w-4 mr-1" /> Export to Excel
             </Button>
+            {tracked && isAdmin && (
+              <>
+                <Button variant="outline" onClick={() => setLogOpen(true)}><History className="h-4 w-4 mr-1" /> Key log</Button>
+                <Button variant="outline" onClick={() => setBulkOpen(true)}><ListChecks className="h-4 w-4 mr-1" /> Bulk set total</Button>
+              </>
+            )}
             {isAdmin && (
               <Dialog open={addOpen} onOpenChange={setAddOpen}>
                 <DialogTrigger asChild>
@@ -131,6 +150,27 @@ function SpareKeysPage() {
             )}
           </div>
         </div>
+
+        {tracked && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4" data-testid="key-totals">
+            {([
+              ["Total keys", keys?.total, ""],
+              ["Taken", keys?.taken, ""],
+              ["Available", keys?.available, ""],
+              ["Lockers with 0 available", keys?.outOfKeys, (keys?.outOfKeys ?? 0) > 0 ? "text-destructive" : ""],
+            ] as const).map(([label, value, tone]) => (
+              <Card key={label} className="p-3">
+                <div className={`text-2xl font-bold font-display leading-tight tabular-nums ${tone}`}>{value == null ? "…" : value.toLocaleString()}</div>
+                <div className="text-xs text-muted-foreground leading-tight">{label}</div>
+              </Card>
+            ))}
+          </div>
+        )}
+        {tracked && keys && keys.unknownTotal > 0 && (
+          <p className="text-xs text-muted-foreground mt-2">
+            {keys.unknownTotal.toLocaleString()} locker{keys.unknownTotal === 1 ? " has" : "s have"} no total set yet (shown as "—") and {keys.unknownTotal === 1 ? "is" : "are"} not counted above.
+          </p>
+        )}
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
           {SPARE_OPTIONS.map((k) => (
@@ -172,6 +212,11 @@ function SpareKeysPage() {
               </SelectContent>
             </Select>
           )}
+          {tracked && (
+            <Button type="button" variant={outOfKeys ? "default" : "outline"} aria-pressed={outOfKeys} onClick={() => setOutOfKeys((v) => !v)}>
+              Out of keys (0 available)
+            </Button>
+          )}
         </Card>
 
 
@@ -186,7 +231,7 @@ function SpareKeysPage() {
                   <div className="p-8 text-center text-muted-foreground text-sm">No lockers match these filters.</div>
                 ) : (
                   <>
-                    {filtered.map((l) => (
+                    {filtered.map((l) => { const card = (
                       <button
                         type="button"
                         key={l.id}
@@ -200,10 +245,22 @@ function SpareKeysPage() {
                               {l.location}
                             </div>
                           </div>
-                          <KeyBadge status={l.spare_key_status} />
+                          <div className="flex flex-col items-end gap-1">
+                            <KeyBadge status={l.spare_key_status} />
+                            {tracked && <KeyAvailabilityBadge locker={l} />}
+                          </div>
                         </div>
                       </button>
-                    ))}
+                    );
+                    // Plants that count keys put the key actions under the card, outside its button.
+                    return tracked ? (
+                      <div key={l.id}>
+                        {card}
+                        <div className="px-4 pb-3 empty:hidden">
+                          <SpareKeyButtons locker={l} isAdmin={isAdmin} busy={keyActions.busyId === l.id} onTake={keyActions.take} onReturn={keyActions.giveBack} onSetTotal={keyActions.setTotal} onHistory={keyActions.history} />
+                        </div>
+                      </div>
+                    ) : card; })}
                     <TablePagination page={page} pageSize={SPARE_PAGE_SIZE} total={total} loading={refreshing} onPageChange={setPage} label="lockers" />
                   </>
                 )}
@@ -211,12 +268,13 @@ function SpareKeysPage() {
 
               {/* Desktop / tablet: virtualized table */}
               <div className="hidden sm:block overflow-x-auto">
-                <div style={{ minWidth: GRID_TOTAL_WIDTH }}>
-                  <div className="bg-muted/50 grid text-left text-xs uppercase font-semibold tracking-wide text-muted-foreground" style={{ gridTemplateColumns: GRID_TEMPLATE }}>
+                <div style={{ minWidth: tracked ? QTY_GRID_TOTAL_WIDTH : GRID_TOTAL_WIDTH }}>
+                  <div className="bg-muted/50 grid text-left text-xs uppercase font-semibold tracking-wide text-muted-foreground" style={{ gridTemplateColumns: tracked ? QTY_GRID_TEMPLATE : GRID_TEMPLATE }}>
                     <Th>Locker #</Th>
                     <Th>Location</Th>
                     
                     <Th>Spare Key Status</Th>
+                    {tracked && (<><Th>Total</Th><Th>Taken</Th><Th>Available</Th><Th>Keys</Th></>)}
                   </div>
                   {filtered.length === 0 ? (
                     <div className="px-3 py-12 text-center text-muted-foreground text-sm">No lockers match these filters.</div>
@@ -225,7 +283,7 @@ function SpareKeysPage() {
                       rowComponent={SpareRow as any}
                       rowCount={filtered.length}
                       rowHeight={ROW_HEIGHT}
-                      rowProps={{ rows: filtered, onPick: setSelected }}
+                      rowProps={{ rows: filtered, onPick: setSelected, tracked, isAdmin, busyId: keyActions.busyId, onTake: keyActions.take, onReturn: keyActions.giveBack, onSetTotal: keyActions.setTotal, onHistory: keyActions.history }}
                       style={{ height: Math.min(VIEWPORT_HEIGHT, filtered.length * ROW_HEIGHT + 4) }}
                     />
                   )}
@@ -238,6 +296,9 @@ function SpareKeysPage() {
 
       </main>
       <LockerDetail lockerId={selected} open={!!selected} onClose={() => setSelected(null)} onUpdated={() => invalidateLockersCache()} mode="spare" />
+      {tracked && keyActions.dialogs}
+      {tracked && isAdmin && logOpen && <SpareKeyLogDialog open onClose={() => setLogOpen(false)} />}
+      {tracked && isAdmin && bulkOpen && <BulkSpareKeyTotalDialog open onClose={() => setBulkOpen(false)} />}
     </div>
   );
 }
@@ -251,6 +312,7 @@ async function exportSpareKeysToExcel(query: SpareKeysQuery) {
     Location: l.location,
     ...(isManualPlant() ? { Category: plantCategoryLabel(l.category) } : {}),
     "Spare Key Status": (l.spare_key_status ?? "unknown").replace(/_/g, " "),
+    ...(spareKeyQtyTracked() ? (() => { const c = keyCounts(l); return { "Total Keys": c?.total ?? "", "Taken": c && c.total != null ? c.taken : "", "Available": c?.available ?? "" }; })() : {}),
   }));
   const XLSX = await getXLSX();
   const ws = XLSX.utils.json_to_sheet(data);
@@ -266,18 +328,35 @@ function Th({ children }: { children: React.ReactNode }) {
   return <div className="px-3 py-2.5">{children}</div>;
 }
 
-type SpareRowProps = { rows: Locker[]; onPick: (id: string) => void };
-const SpareRow = memo(function SpareRow({ index, style, rows, onPick }: RowComponentProps<SpareRowProps>) {
+type SpareRowProps = {
+  rows: Locker[]; onPick: (id: string) => void;
+  tracked: boolean; isAdmin: boolean; busyId: string | null;
+  onTake: (l: Locker) => void; onReturn: (l: Locker) => void; onSetTotal: (l: Locker) => void; onHistory: (l: Locker) => void;
+};
+const SpareRow = memo(function SpareRow({ index, style, rows, onPick, tracked, isAdmin, busyId, onTake, onReturn, onSetTotal, onHistory }: RowComponentProps<SpareRowProps>) {
   const l = rows[index];
+  if (!l) return null;
   return (
     <div
-      style={{ ...style, gridTemplateColumns: GRID_TEMPLATE }}
+      style={{ ...style, gridTemplateColumns: tracked ? QTY_GRID_TEMPLATE : GRID_TEMPLATE }}
       onClick={() => onPick(l.id)}
       className="grid items-center border-t hover:bg-muted/40 cursor-pointer text-sm"
     >
       <div className="px-3 truncate font-medium">{l.locker_number}</div>
       <div className="px-3 truncate">{l.location}</div>
       <div className="px-3"><KeyBadge status={l.spare_key_status} /></div>
+      {tracked && (
+        <>
+          <div className="px-3 font-mono tabular-nums">{l.spare_key_total ?? "—"}</div>
+          <div className="px-3 font-mono tabular-nums">{l.spare_key_total == null ? "—" : l.spare_key_taken}</div>
+          <div className="px-3"><KeyAvailabilityBadge locker={l} /></div>
+          <div className="px-3 overflow-hidden">
+            <div className="flex flex-nowrap [&>div]:flex-nowrap">
+              <SpareKeyButtons locker={l} isAdmin={isAdmin} busy={busyId === l.id} onTake={onTake} onReturn={onReturn} onSetTotal={onSetTotal} onHistory={onHistory} />
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 });

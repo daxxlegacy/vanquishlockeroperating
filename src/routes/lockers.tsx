@@ -1,8 +1,9 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { plantKey } from "@/lib/plant";
-import { isManualPlant, plantCategories, plantCategoryLabel, sharedLockersAllowed } from "@/lib/plant-categories";
+import { isManualPlant, plantCategories, plantCategoryLabel, sharedLockersAllowed, spareKeyQtyTracked } from "@/lib/plant-categories";
 import { looksLikeNationalId, sharedBadgeLabel } from "@/lib/shared-locker-rules";
+import { isOutOfKeys, keysLabel } from "@/lib/spare-key-qty";
 import { fetchActiveSharers } from "@/lib/locker-sharers";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -568,7 +569,7 @@ function LockersPage() {
                     rowComponent={LockerRow as any}
                     rowCount={filtered.length}
                     rowHeight={ROW_HEIGHT}
-                    rowProps={{ rows: filtered, onPick: setSelected, warnings: batchWarnings }}
+                    rowProps={{ rows: filtered, onPick: setSelected, warnings: batchWarnings, trackKeys: spareKeyQtyTracked() }}
                     style={{ height: Math.min(VIEWPORT_HEIGHT, filtered.length * ROW_HEIGHT + 4) }}
                   />
                 )}
@@ -595,6 +596,7 @@ function MobileLockerList({
   warnings: Set<string>;
 }) {
   const canRevealNid = useCanRevealNationalId();
+  const trackKeys = spareKeyQtyTracked();
   if (rows.length === 0) {
     return <div className="p-8 text-center text-muted-foreground text-sm">No lockers match these filters.</div>;
   }
@@ -627,6 +629,7 @@ function MobileLockerList({
               <MobileField label="Badge" value={l.badge_number} />
               <MobileField label="National ID" value={(canRevealNid ? maskNationalId(l.national_id) : fullyMaskNationalId(l.national_id)) || undefined} />
               <MobileField label="Key Lock" value={l.key_lock} />
+              {trackKeys && keysLabel(l) && <MobileField label="Keys" value={keysLabel(l)?.replace(/^Keys: /, "")} />}
               <MobileField label="Work" value={l.work_location} />
               <MobileField label="Batch" value={formatBatchIntake(l.batch_intake)} />
             </div>
@@ -656,8 +659,8 @@ function Th({ children }: { children: React.ReactNode }) {
 }
 
 
-type LockerRowProps = { rows: Locker[]; onPick: (id: string) => void; warnings: Set<string> };
-const LockerRow = memo(function LockerRow({ index, style, rows, onPick, warnings }: RowComponentProps<LockerRowProps>) {
+type LockerRowProps = { rows: Locker[]; onPick: (id: string) => void; warnings: Set<string>; trackKeys: boolean };
+const LockerRow = memo(function LockerRow({ index, style, rows, onPick, warnings, trackKeys }: RowComponentProps<LockerRowProps>) {
   const l = rows[index];
   const flagged = warnings.has(l.locker_number.trim().toUpperCase());
   return (
@@ -673,7 +676,14 @@ const LockerRow = memo(function LockerRow({ index, style, rows, onPick, warnings
         {l.is_shared && <Badge variant="secondary" className="shrink-0 text-[10px] px-1.5 py-0">{sharedBadgeLabel(l)}</Badge>}
       </div>
       <div className="px-3 truncate" title={l.location}>{l.location}</div>
+      {trackKeys && keysLabel(l) ? (
+        <div className="px-3 text-xs text-muted-foreground leading-tight min-w-0" title={`${l.key_lock ?? ""} · ${keysLabel(l)}`}>
+          <div className="truncate">{l.key_lock ?? "—"}</div>
+          <div className={`truncate ${isOutOfKeys(l) ? "text-destructive font-medium" : "text-foreground"}`}>{keysLabel(l)}</div>
+        </div>
+      ) : (
       <div className="px-3 truncate text-xs text-muted-foreground" title={l.key_lock ?? ""}>{l.key_lock ?? "—"}</div>
+      )}
       <div className="px-3 truncate text-muted-foreground" title={l.badge_number ?? ""}>{l.badge_number ?? "—"}</div>
       <div className="px-3 truncate text-xs text-muted-foreground" onClick={(e) => e.stopPropagation()}><NationalIdCell value={l.national_id} recordId={l.id} table="lockers" /></div>
       <div className="px-3 truncate text-muted-foreground" title={l.employee_name ?? ""}>{l.employee_name ?? <span className="text-muted-foreground italic">{STATUS_LABEL[l.status as LockerStatus] ?? "—"}</span>}</div>

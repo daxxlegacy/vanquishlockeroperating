@@ -6,6 +6,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { subscribeRowsChanged } from "@/lib/row-events";
+import { subscribeLockerPatches } from "@/lib/lockers-cache";
+import { isSpareKeyActionPending } from "@/lib/spare-key-actions";
+import { isCombinationLock } from "@/lib/combination-lock";
 import type { Locker } from "@/lib/lockers-page";
 
 export const SPARE_PAGE_SIZE = 100;
@@ -17,7 +20,12 @@ export type SpareKeysQuery = {
   locFilter: string;
   /** Stored category; only plants with stored categories set it. */
   categoryFilter?: string;
+  /** Only lockers with 0 keys available; only plants that count spare keys set it. */
+  outOfKeys?: boolean;
 };
+
+/** Key totals of the plant's lockers that have a spare key; null where keys are not counted. */
+export type SpareKeyTotals = { total: number; taken: number; available: number; outOfKeys: number; unknownTotal: number };
 
 export type SpareKeysPageResult = {
   rows: Locker[];
@@ -25,6 +33,7 @@ export type SpareKeysPageResult = {
   eligibleTotal: number;
   counts: Record<string, number>;
   locations: string[];
+  keys: SpareKeyTotals | null;
 };
 
 function args(q: SpareKeysQuery, limit: number, offset: number) {
@@ -35,6 +44,7 @@ function args(q: SpareKeysQuery, limit: number, offset: number) {
     _limit: limit,
     _offset: offset,
     ...(q.categoryFilter && q.categoryFilter !== "all" ? { _category: q.categoryFilter } : {}),
+    ...(q.outOfKeys ? { _out_of_keys: true } : {}),
   };
 }
 
@@ -42,6 +52,7 @@ function parse(data: unknown): SpareKeysPageResult {
   const r = (data ?? {}) as {
     rows?: Locker[]; total?: number; eligible_total?: number;
     counts?: Record<string, number>; locations?: string[];
+    keys?: { total?: number; taken?: number; available?: number; out_of_keys?: number; unknown_total?: number } | null;
   };
   return {
     rows: r.rows ?? [],
@@ -49,7 +60,36 @@ function parse(data: unknown): SpareKeysPageResult {
     eligibleTotal: r.eligible_total ?? 0,
     counts: r.counts ?? {},
     locations: r.locations ?? [],
+    keys: r.keys ? { total: r.keys.total ?? 0, taken: r.keys.taken ?? 0, available: r.keys.available ?? 0, outOfKeys: r.keys.out_of_keys ?? 0, unknownTotal: r.keys.unknown_total ?? 0 } : null,
   };
+}
+
+const outOf = (l: Locker) => l.spare_key_total != null && l.spare_key_total - l.spare_key_taken <= 0;
+
+/** Shows a key action at once: swaps the changed lockers into the page and moves the totals with them. */
+function applyPatches(current: SpareKeysPageResult, patched: Locker[]): SpareKeysPageResult {
+  const byId = new Map(patched.map((r) => [r.id, r]));
+  let keys = current.keys;
+  let touched = false;
+  const rows = current.rows.map((row) => {
+    const next = byId.get(row.id);
+    if (!next || isCombinationLock(row.key_lock)) return row;
+    if (next.spare_key_total === row.spare_key_total && next.spare_key_taken === row.spare_key_taken && next.spare_key_status === row.spare_key_status) return row;
+    touched = true;
+    if (keys) {
+      const dTotal = (next.spare_key_total ?? 0) - (row.spare_key_total ?? 0);
+      const dTaken = next.spare_key_taken - row.spare_key_taken;
+      keys = {
+        total: keys.total + dTotal,
+        taken: keys.taken + dTaken,
+        available: keys.available + dTotal - dTaken,
+        outOfKeys: keys.outOfKeys + (outOf(next) ? 1 : 0) - (outOf(row) ? 1 : 0),
+        unknownTotal: keys.unknownTotal + (next.spare_key_total == null ? 1 : 0) - (row.spare_key_total == null ? 1 : 0),
+      };
+    }
+    return { ...row, spare_key_total: next.spare_key_total, spare_key_taken: next.spare_key_taken, spare_key_status: next.spare_key_status };
+  });
+  return touched ? { ...current, rows, keys } : current;
 }
 
 export async function fetchSpareKeysPage(q: SpareKeysQuery, pageSize = SPARE_PAGE_SIZE): Promise<SpareKeysPageResult> {
@@ -90,7 +130,10 @@ export function useSpareKeysPage(q: SpareKeysQuery, pageSize = SPARE_PAGE_SIZE) 
     try {
       const res = await fetchSpareKeysPage(q, pageSize);
       if (id !== reqId.current) return;
-      setResult(res);
+      // A locker whose key action is still being saved keeps the counts already on screen.
+      const shown = new Map(rowsRef.current.map((r) => [r.id, r]));
+      const held = res.rows.flatMap((r) => { const s = shown.get(r.id); return s && isSpareKeyActionPending(r.id) ? [s] : []; });
+      setResult(held.length ? applyPatches(res, held) : res);
       setError(null);
     } catch (e) {
       if (id !== reqId.current) return;
@@ -115,6 +158,10 @@ export function useSpareKeysPage(q: SpareKeysQuery, pageSize = SPARE_PAGE_SIZE) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
+  useEffect(() => subscribeLockerPatches((patched) => {
+    setResult((current) => (current ? applyPatches(current, patched) : current));
+  }), []);
+
   useEffect(() => subscribeRowsChanged((table, ids) => {
     if (table !== "lockers") return;
     if (ids.includes("*") || ids.some((id) => rowsRef.current.some((r) => r.id === id))) void load(false);
@@ -126,6 +173,7 @@ export function useSpareKeysPage(q: SpareKeysQuery, pageSize = SPARE_PAGE_SIZE) 
     eligibleTotal: result?.eligibleTotal ?? 0,
     counts: result?.counts ?? {},
     locations: result?.locations ?? [],
+    keys: result?.keys ?? null,
     loading: loading && !result,
     refreshing: loading,
     error,

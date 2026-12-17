@@ -183,6 +183,13 @@
       "when": 1797470286403,
       "tag": "0025_add_plant_p2a",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797471479613,
+      "tag": "0026_spare_key_quantities",
+      "breakpoints": true
     }
   ]
 }
