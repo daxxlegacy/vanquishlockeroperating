@@ -27,6 +27,13 @@ test("links between public pages stay inside the same plant", () => {
   assert.equal(publicPlantParam("/p2/ticket"), "p2");
 });
 
+test("Identity Update resolves each QR URL independently of the selected plant", () => {
+  assert.equal(publicPlantCode("/locker-identity-update"), "P1");
+  assert.equal(publicPlantCode("/p2/locker-identity-update"), "P2");
+  assert.equal(publicPlantCode("/p2a/locker-identity-update"), "P2A");
+  assert.equal(publicPlantCode("/p3/locker-identity-update"), "P3");
+});
+
 test("only plant codes, never other words or the original plant's code, can start a public address", () => {
   assert.equal(isPublicPlantParamWellFormed(undefined), true);
   assert.equal(isPublicPlantParamWellFormed("p2"), true);

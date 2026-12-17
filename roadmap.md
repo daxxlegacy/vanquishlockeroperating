@@ -161,3 +161,7 @@
 - [x] Review: a P7 number typed without its hyphen (P70750) is now found in Lockers, Occupancy and Spare Keys, in P2 only.
 - [ ] Not clicked: Reclassify and bulk key totals with a typed P7 range (covered by rule tests), exports, the public identity-update form with a P7 number, Record Intake.
 - [ ] Waiting on Farid: units per cabinet for Rented Locker DSO and NationGate.
+
+# Identity Update plant titles
+- [x] Read the URL's active plant code from sites for the public heading and browser title; label Support QR cards and PNG filenames with the selected plant.
+- [ ] Verify four public URLs, unknown/inactive handling, P2-only submission, four Support QR downloads and build.

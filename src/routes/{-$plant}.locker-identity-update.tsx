@@ -1,7 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { publicPlantCode } from "@/lib/plant";
-import { isKnownPublicPlant } from "@/lib/public-plant";
+import { isPublicPlantParamWellFormed, publicPlantCode } from "@/lib/plant";
+import { publicPlantTitleCode } from "@/lib/public-plant.functions";
 import { lockerNumberWellFormed, plantCodeSpecialForms } from "@/lib/locker-number-format";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -16,15 +16,20 @@ import lockerDiagram from "@/assets/locker-diagram.png.asset.json";
 
 export const Route = createFileRoute("/{-$plant}/locker-identity-update")({
   // Only the plants with their own public address are served here; anything else is not a page.
-  beforeLoad: async ({ params }) => { if (!(await isKnownPublicPlant(params.plant))) throw notFound(); },
-  head: () => ({
+  loader: async ({ params }) => {
+    if (!isPublicPlantParamWellFormed(params.plant) || (params.plant?.length ?? 0) > 32) throw notFound();
+    const code = await publicPlantTitleCode({ data: { code: publicPlantCode(`${params.plant ? `/${params.plant}` : ""}/locker-identity-update`) } });
+    if (!code) throw notFound();
+    return { code };
+  },
+  head: ({ loaderData }) => ({
     meta: [
-      { property: "og:title", content: "Kemas Kini Identiti Loker" },
+      { property: "og:title", content: loaderData ? `Kemas Kini Identiti Loker (${loaderData.code})` : "Page not found" },
       { property: "og:description", content: "Daftarkan identiti pemilik loker semasa." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
 
-      { title: "Kemas Kini Identiti Loker" },
+      { title: loaderData ? `Kemas Kini Identiti Loker (${loaderData.code})` : "Page not found" },
       { name: "description", content: "Daftarkan identiti pemilik loker semasa." },
     ],
   }),
@@ -50,6 +55,7 @@ const DUP_WARNING_BM =
   "Kami mengesan lebih daripada satu loker didaftarkan atas nama anda. Sila pilih loker yang sedang anda gunakan. Mana-mana loker lain yang didaftarkan atas nama anda akan dinyahaktifkan dan ditanda untuk pembaikan.";
 
 function LockerIdentityUpdatePage() {
+  const { code } = Route.useLoaderData();
   const [lockerNumber, setLockerNumber] = useState("");
   const [badge, setBadge] = useState("");
   const [fullName, setFullName] = useState("");
@@ -166,7 +172,7 @@ function LockerIdentityUpdatePage() {
       <div className="mx-auto w-full max-w-md px-5 pt-6 pb-24 sm:pb-10">
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold tracking-tight">
-            {duplicateMode ? "Loker Berganda — Pengesahan Pemilik" : "Kemas Kini Identiti Loker"}
+            {duplicateMode ? "Loker Berganda — Pengesahan Pemilik" : "Kemas Kini Identiti Loker"} ({code})
           </h1>
           <p className="text-sm text-muted-foreground mt-2">
             Sila isikan maklumat loker anda dengan tepat. Maklumat ini diperlukan untuk rekod dalaman.

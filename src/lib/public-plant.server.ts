@@ -7,3 +7,10 @@ export async function activePlantExists(code: string): Promise<boolean> {
   if (error) throw new Error(error.message);
   return data !== null;
 }
+
+/** Only the public code is exposed; inactive plants have no public title. */
+export async function activePlantCode(code: string): Promise<string | null> {
+  const { data, error } = await supabaseAdmin.from("sites").select("code").eq("code", code).eq("active", true).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.code ?? null;
+}

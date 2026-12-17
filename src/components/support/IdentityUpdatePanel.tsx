@@ -4,6 +4,7 @@
 // View-only: no approve/reject workflow — admins consume submissions directly.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { plantPathPrefix } from "@/lib/plant";
+import { usePlant } from "@/lib/plant-context";
 import QRCode from "qrcode";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,10 +41,12 @@ type Claim = {
 
 
 export function IdentityUpdatePanel() {
+  const { plant } = usePlant();
+  const code = plant?.code;
   const url = useMemo(() => {
-    if (typeof window === "undefined") return "";
-    return `${window.location.origin}${plantPathPrefix()}/locker-identity-update`;
-  }, []);
+    if (typeof window === "undefined" || !code) return "";
+    return `${window.location.origin}${plantPathPrefix(code)}/locker-identity-update`;
+  }, [code]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [rows, setRows] = useState<Claim[] | null>(null);
@@ -99,10 +102,10 @@ export function IdentityUpdatePanel() {
 
   const download = () => {
     const c = canvasRef.current;
-    if (!c) return;
+    if (!c || !code) return;
     const a = document.createElement("a");
     a.href = c.toDataURL("image/png");
-    a.download = "locker-identity-update-qr.png";
+    a.download = `identity-update-${code}.png`;
     a.click();
   };
 
@@ -129,7 +132,7 @@ export function IdentityUpdatePanel() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <QrIcon className="h-4 w-4" /> Locker Identity Update QR
+            <QrIcon className="h-4 w-4" /> Locker Identity Update QR{code ? ` (${code})` : ""}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-[auto,1fr] items-start">
