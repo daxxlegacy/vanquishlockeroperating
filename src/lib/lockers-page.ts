@@ -7,13 +7,14 @@
 // "load all 12k rows into the browser" approach in lockers-cache.ts for the
 // LIST views; single-row flows (LockerDetail, Terminate, Swap, Transfer) are
 // unchanged and notify list views through row-events.
+import { lockerSearchText, NATIONGATE_CATEGORY } from "@/lib/locker-number-format";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isOtherPlantRow, plantKey } from "@/lib/plant";
 import { supabase } from "@/integrations/supabase/client";
 import { subscribeRowsChanged } from "@/lib/row-events";
 import { subscribeLockerPatches } from "@/lib/lockers-cache";
 import { compareLockerNumbers } from "@/lib/locker-utils";
-import { sharedLockersAllowed } from "@/lib/plant-categories";
+import { plantCategories, sharedLockersAllowed } from "@/lib/plant-categories";
 import { looksLikeNationalId } from "@/lib/shared-locker-rules";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -55,7 +56,7 @@ type RawResult = {
 
 function rpcArgs(q: LockersQuery, limit: number, offset: number) {
   return {
-    _search: q.search.trim(),
+    _search: lockerSearchText(q.search, plantCategories().some((c) => c.code === NATIONGATE_CATEGORY)),
     _status: q.statusFilter,
     _location: q.locFilter,
     _key_lock: q.keyLockFilter,
@@ -257,7 +258,7 @@ export function useLockersPage(q: LockersQuery, pageSize = PAGE_SIZE) {
     if (q.page !== 1 || q.sortCol !== "num") return;
     setResult((current) => {
       if (!current) return current;
-      const search = q.search.trim().toLowerCase();
+      const search = lockerSearchText(q.search, plantCategories().some((c) => c.code === NATIONGATE_CATEGORY)).toLowerCase();
       const matches = patched.filter((r) => !r.deleted_at
         && (q.statusFilter === "all" || r.status === q.statusFilter)
         && (q.locFilter === "all" || r.location === q.locFilter)

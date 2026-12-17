@@ -158,5 +158,6 @@
 - [x] Label of P2 category 'rented' is "Rented Locker DSO" (setup row); no hard-coded label left in code or in the 3-digit refusal messages (0028); files accept the new label, the old one and the code. Verified in P2 (90), P1 / P2A / P3 unchanged.
 - [x] NationGate Step 2 (0029): category 'nationgate' in P2, P7-0000 numbers only for it (server and app), typed ranges read the hyphen, 50 lockers P7-0749 … P7-0798 added at Walkway Café with Pull Key Lock Rectangle, one audit entry.
 - [x] Verified in the preview: P2 1,170 / 0 / 90 / 50 = 1,310, Walkway Café 338 (198 Numeric, 140 Pull), search with and without hyphen, order, Locker Detail, Add Locker refusals; P1 11,490, P2A 0, P3 588 unchanged.
+- [x] Review: a P7 number typed without its hyphen (P70750) is now found in Lockers, Occupancy and Spare Keys, in P2 only.
 - [ ] Not clicked: Reclassify and bulk key totals with a typed P7 range (covered by rule tests), exports, the public identity-update form with a P7 number, Record Intake.
 - [ ] Waiting on Farid: units per cabinet for Rented Locker DSO and NationGate.

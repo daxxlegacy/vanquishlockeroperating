@@ -1,7 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lockerNumberFitsCategory, lockerNumberWellFormed, plantCodeHasRentedLockers } from "./locker-number-format";
+import { lockerSearchText, lockerNumberFitsCategory, lockerNumberWellFormed, plantCodeHasRentedLockers } from "./locker-number-format";
 import { validNewLockerNumber } from "./add-locker";
 import { compareLockerNumbers } from "./locker-utils";
 import { buildReclassifyPreview, expandLockerInput } from "./manual-reclassify";
@@ -85,4 +85,12 @@ test("Reclassify keeps P7- lockers in NationGate and other numbers out of it", (
   assert.equal(p.moves.length, 0);
   assert.equal(p.problems.length, 2);
   assert.ok(p.problems.every((x) => x.reason.includes("Rented Locker NationGate")));
+});
+
+test("a P7 number typed without its hyphen is searched with it, only where NationGate lockers exist", () => {
+  assert.equal(lockerSearchText(" P70749 ", true), "P7-0749");
+  assert.equal(lockerSearchText("p707", true), "P7-07");
+  assert.equal(lockerSearchText("P7-0749", true), "P7-0749");
+  for (const v of ["0750", "P7", "139A", "P712345", "Ali"]) assert.equal(lockerSearchText(v, true), v);
+  assert.equal(lockerSearchText("P70749", false), "P70749");
 });

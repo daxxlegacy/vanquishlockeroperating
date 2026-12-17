@@ -3,6 +3,8 @@
 // Numeric / numerical (combination) locks have no spare key and are excluded
 // inside the database function, together with the four status counts and the
 // location list, so the browser never scans the full table.
+import { lockerSearchText, NATIONGATE_CATEGORY } from "@/lib/locker-number-format";
+import { plantCategories } from "@/lib/plant-categories";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { subscribeRowsChanged } from "@/lib/row-events";
@@ -38,7 +40,7 @@ export type SpareKeysPageResult = {
 
 function args(q: SpareKeysQuery, limit: number, offset: number) {
   return {
-    _search: q.search.trim(),
+    _search: lockerSearchText(q.search, plantCategories().some((c) => c.code === NATIONGATE_CATEGORY)),
     _spare: q.spareFilter,
     _location: q.locFilter,
     _limit: limit,

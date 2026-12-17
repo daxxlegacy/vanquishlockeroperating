@@ -5,6 +5,8 @@
 // lockers that have no occupancy record (the "synthetic" rows the page used to
 // build client-side), groups by locker number (1 active + 1 most recent
 // termination) and returns one page of locker groups at a time.
+import { lockerSearchText, NATIONGATE_CATEGORY } from "@/lib/locker-number-format";
+import { plantCategories } from "@/lib/plant-categories";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isOtherPlantRow } from "@/lib/plant";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,7 +51,7 @@ const EMPTY_STATS: OccupancyStats = { total: 0, unique_lockers: 0, active: 0, te
 
 function args(q: OccupancyQuery, limit: number, offset: number) {
   return {
-    _search: q.search.trim(),
+    _search: lockerSearchText(q.search, plantCategories().some((c) => c.code === NATIONGATE_CATEGORY)),
     _status: q.statusFilter,
     _reason: q.reasonFilter ?? "all",
     _category: q.categoryFilter,

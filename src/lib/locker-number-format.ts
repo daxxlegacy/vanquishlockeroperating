@@ -56,3 +56,13 @@ export function plantCodeSpecialForms(code: string | null | undefined): SpecialN
   const on = plantCodeHasRentedLockers(code);
   return { rented: on, nationgate: on };
 }
+
+/**
+ * Search text as the lists send it: "P70749" typed without its hyphen is looked up as
+ * "P7-0749", only where the plant has NationGate lockers. Every other search is unchanged.
+ */
+export function lockerSearchText(raw: string, hasNationGate: boolean): string {
+  const t = raw.trim();
+  const m = hasNationGate ? /^P7(\d{1,4})$/i.exec(t) : null;
+  return m ? `P7-${m[1]}` : t;
+}
