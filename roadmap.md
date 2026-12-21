@@ -164,4 +164,4 @@
 
 # Identity Update plant titles
 - [x] Read the URL's active plant code from sites for the public heading and browser title; label Support QR cards and PNG filenames with the selected plant.
-- [ ] Verify four public URLs, unknown/inactive handling, P2-only submission, four Support QR downloads and build.
+- [x] Verified four public URLs and tab titles, unknown plant 404, P2-only submission (removed after check), four Support QR headings and PNG downloads, 84 tests, and build OK.
