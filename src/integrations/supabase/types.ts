@@ -1003,12 +1003,50 @@ export type Database = {
           },
         ]
       }
+      owner_audit_log: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_id: string | null
+          created_at: string
+          detail: string | null
+          event_type: string
+          id: string
+          target_email: string | null
+          target_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          detail?: string | null
+          event_type: string
+          id?: string
+          target_email?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          detail?: string | null
+          event_type?: string
+          id?: string
+          target_email?: string | null
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
           email: string | null
           full_name: string | null
           id: string
+          is_owner: boolean
         }
         ComputedFields: never
         Insert: {
@@ -1016,12 +1054,14 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          is_owner?: boolean
         }
         Update: {
           created_at?: string
           email?: string | null
           full_name?: string | null
           id?: string
+          is_owner?: boolean
         }
         Relationships: []
       }
@@ -2136,6 +2176,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      is_owner: { Args: { _user_id: string }; Returns: boolean }
       list_my_sites: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2177,6 +2218,10 @@ export type Database = {
         }[]
       }
       locker_sort_text: { Args: { _raw: string }; Returns: string }
+      log_owner_blocked_attempt: {
+        Args: { _action: string; _detail?: string; _target_user_id: string }
+        Returns: undefined
+      }
       lookup_ip_needs_review: {
         Args: { _at: string; _ip: string; _site_id?: string }
         Returns: boolean
@@ -2284,6 +2329,10 @@ export type Database = {
       set_locker_shared: {
         Args: { _locker_id: string; _shared: boolean }
         Returns: Json
+      }
+      set_user_owner: {
+        Args: { _is_owner: boolean; _target_user_id: string }
+        Returns: undefined
       }
       sharer_locker_ids: {
         Args: { _search: string; _site_id: string }

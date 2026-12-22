@@ -211,6 +211,13 @@
       "when": 1797474432261,
       "tag": "0029_nationgate_category",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797898336003,
+      "tag": "0030_protected_owner",
+      "breakpoints": true
     }
   ]
 }

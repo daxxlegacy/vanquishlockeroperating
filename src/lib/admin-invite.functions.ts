@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { OWNER_PROTECTED_MESSAGE } from "@/lib/owner-protection";
 
 const CreateUserSchema = z.object({
   email: z.string().trim().email().max(255),
@@ -74,6 +75,27 @@ export const deleteUserAccount = createServerFn({ method: "POST" })
 
     if (data.userId === context.userId) {
       throw new Error("You cannot delete your own account");
+    }
+
+    // Never allow deleting a protected owner account — log the attempt and refuse.
+    const { data: targetProfile } = await supabaseAdmin
+      .from("profiles")
+      .select("id, email, is_owner")
+      .eq("id", data.userId)
+      .maybeSingle();
+
+    if (targetProfile?.is_owner) {
+      const { data: actorUser } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+      await supabaseAdmin.from("owner_audit_log").insert({
+        event_type: "blocked_attempt",
+        actor_id: context.userId,
+        actor_email: actorUser?.user?.email ?? null,
+        target_user_id: data.userId,
+        target_email: targetProfile.email ?? null,
+        action: "delete_user",
+        detail: "Tried to delete a protected owner account",
+      });
+      throw new Error(OWNER_PROTECTED_MESSAGE);
     }
 
     // Clean up related rows first (no FK cascade to auth.users in this schema)

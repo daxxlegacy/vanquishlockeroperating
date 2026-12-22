@@ -1,6 +1,7 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
 // Admin command center — dashboard overview + grouped collapsible sections.
 import { LockerChangeHistory } from "@/components/operations/LockerChangeHistory";
+import { OwnerAuditPanel } from "@/components/operations/OwnerAuditPanel";
 import { LockerDetail } from "@/components/LockerDetail";
 import { RecentTerminationsPanel } from "@/components/operations/RecentTerminationsPanel";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
@@ -16,8 +17,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
-  Shield, AlertCircle, UserCog, UserPlus, Trash2, Database, Download, Upload,
+  Shield, Crown, AlertCircle, UserCog, UserPlus, Trash2, Database, Download, Upload,
   ChevronDown, ShieldAlert,
   LifeBuoy, ClipboardCheck, FileClock, ScrollText,
   UsersRound, Activity, ArrowRight,
@@ -28,6 +30,7 @@ import { createUserAccount, deleteUserAccount } from "@/lib/admin-invite.functio
 import { createBackup, restoreBackup } from "@/lib/backup.functions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type AppPermission, PERMISSION_LABELS, PAGE_PERMISSIONS, ACTION_PERMISSIONS } from "@/lib/permissions";
+import { isOwnerProtectedError, OWNER_PROTECTED_MESSAGE, OWNER_TOOLTIP_MESSAGE } from "@/lib/owner-protection";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [
@@ -42,7 +45,7 @@ export const Route = createFileRoute("/admin")({
   component: () => (<PlantGate><AdminPage /></PlantGate>),
 });
 
-type Profile = { id: string; email: string | null; full_name: string | null };
+type Profile = { id: string; email: string | null; full_name: string | null; is_owner: boolean };
 type RoleRow = { user_id: string; role: "admin" | "viewer" };
 type PermRow = { user_id: string; permission: AppPermission };
 type SiteRow = { id: string; code: string; name: string };
@@ -171,44 +174,61 @@ function StatCard({
   return <Link to={to}>{inner}</Link>;
 }
 
+function OwnerLockTooltip({ active, children }: { active: boolean; children: React.ReactNode }) {
+  if (!active) return <>{children}</>;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex">{children}</span>
+      </TooltipTrigger>
+      <TooltipContent>{OWNER_TOOLTIP_MESSAGE}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** "Plant" control of a user: one assigned plant for non-admins, the plants an admin may open for admins. */
-function UserPlantControl({ userId, label, isAdminUser, sites, assigned, granted, disabled, lockedSiteId, onAssign, onToggle }: {
+function UserPlantControl({ userId, label, isAdminUser, sites, assigned, granted, disabled, lockedSiteId, protectedOwner, onAssign, onToggle }: {
   userId: string; label: string; isAdminUser: boolean; sites: SiteRow[];
   assigned: string | null; granted: Set<string> | undefined; disabled: boolean;
   /** Plant the signed-in admin is working in; they cannot remove their own access to it. */
   lockedSiteId: string | null;
+  protectedOwner?: boolean;
   onAssign: (uid: string, siteId: string) => void; onToggle: (uid: string, siteId: string, on: boolean) => void;
 }) {
   if (isAdminUser) {
     return (
-      <div className="flex items-center gap-2 rounded-md border px-2 py-1" role="group" aria-label={`Plants ${label} can open`}>
+      <OwnerLockTooltip active={!!protectedOwner}>
+        <div className="flex items-center gap-2 rounded-md border px-2 py-1" role="group" aria-label={`Plants ${label} can open`}>
         <span className="text-xs text-muted-foreground">Plant</span>
         {sites.map((s) => (
           <label key={s.id} className="flex items-center gap-1 text-xs" title={s.name}>
             <Checkbox
               checked={granted?.has(s.id) ?? false}
-              disabled={disabled || s.id === lockedSiteId}
+              disabled={disabled || !!protectedOwner || s.id === lockedSiteId}
               onCheckedChange={(v) => onToggle(userId, s.id, v === true)}
               aria-label={`${s.name} for ${label}`}
             />
             {s.code}
           </label>
         ))}
-      </div>
+        </div>
+      </OwnerLockTooltip>
     );
   }
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-xs text-muted-foreground">Plant</span>
-      <Select value={assigned ?? ""} onValueChange={(v) => { if (v !== assigned) onAssign(userId, v); }} disabled={disabled}>
-        <SelectTrigger className="h-8 w-[210px]" aria-label={`Plant for ${label}`}>
-          <SelectValue placeholder="Not assigned" />
-        </SelectTrigger>
-        <SelectContent>
-          {sites.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-        </SelectContent>
-      </Select>
-    </div>
+    <OwnerLockTooltip active={!!protectedOwner}>
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">Plant</span>
+        <Select value={assigned ?? ""} onValueChange={(v) => { if (v !== assigned) onAssign(userId, v); }} disabled={disabled || !!protectedOwner}>
+          <SelectTrigger className="h-8 w-[210px]" aria-label={`Plant for ${label}`}>
+            <SelectValue placeholder="Not assigned" />
+          </SelectTrigger>
+          <SelectContent>
+            {sites.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+    </OwnerLockTooltip>
   );
 }
 
@@ -321,7 +341,12 @@ function AdminPage() {
       if (!parsed.tables || typeof parsed.tables !== "object") throw new Error("Invalid backup file: missing tables");
       const res = await runRestore({ data: { kind, tables: parsed.tables as Record<string, any[]>, ...(plant ? { siteId: plant.id } : {}) } });
       const total = Object.values(res.report).reduce((s, n) => s + n, 0);
-      toast.success(`Restored ${total} rows across ${Object.keys(res.report).length} tables`);
+      const skipped = res.skippedOwnerTotal ?? 0;
+      toast.success(
+        skipped > 0
+          ? `Restored ${total} rows across ${Object.keys(res.report).length} tables (${skipped} owner row${skipped === 1 ? "" : "s"} skipped — owner account is protected)`
+          : `Restored ${total} rows across ${Object.keys(res.report).length} tables`,
+      );
     } catch (err: any) {
       toast.error(err?.message ?? "Restore failed");
     } finally {
@@ -333,7 +358,7 @@ function AdminPage() {
 
   const refresh = async () => {
     const [p, r, up, st, us, as] = await Promise.all([
-      supabase.from("profiles").select("id,email,full_name").order("created_at", { ascending: false }),
+      supabase.from("profiles").select("id,email,full_name,is_owner").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id,role"),
       supabase.from("user_permissions").select("user_id,permission"),
       supabase.from("sites").select("id,code,name").eq("active", true).order("sort_order"),
@@ -381,13 +406,27 @@ function AdminPage() {
 
   useEffect(() => { if (isAdmin) { refresh(); refreshOverview(); } }, [isAdmin]);
 
+  const reportBlockedAttempt = async (uid: string, action: string, detail: string, message: string) => {
+    if (isOwnerProtectedError(message)) {
+      await supabase.rpc("log_owner_blocked_attempt", {
+        _target_user_id: uid,
+        _action: action,
+        _detail: detail,
+      });
+      toast.error(OWNER_PROTECTED_MESSAGE);
+    } else {
+      toast.error(message);
+    }
+  };
+
   const assignPlant = async (uid: string, siteId: string) => {
     setBusy(true);
     const { error } = await supabase.from("user_sites").upsert(
       { user_id: uid, site_id: siteId, assigned_by: user?.id ?? null, updated_at: new Date().toISOString() },
       { onConflict: "user_id" },
     );
-    if (error) toast.error(error.message); else toast.success("Plant updated");
+    if (error) await reportBlockedAttempt(uid, "assign_plant", "Tried to change assigned plant", error.message);
+    else toast.success("Plant updated");
     await refresh();
     setBusy(false);
   };
@@ -397,7 +436,11 @@ function AdminPage() {
     const { error } = on
       ? await supabase.from("admin_site_access").insert({ user_id: uid, site_id: siteId, granted_by: user?.id ?? null })
       : await supabase.from("admin_site_access").delete().eq("user_id", uid).eq("site_id", siteId);
-    if (error && !error.message.includes("duplicate")) toast.error(error.message); else toast.success("Plant access updated");
+    if (error && !error.message.includes("duplicate")) {
+      await reportBlockedAttempt(uid, on ? "grant_site_access" : "remove_site_access", on ? "Tried to grant plant access" : "Tried to remove plant access", error.message);
+    } else {
+      toast.success("Plant access updated");
+    }
     await refresh();
     setBusy(false);
   };
@@ -410,11 +453,22 @@ function AdminPage() {
         { user_id: uid, site_id: plant.id, assigned_by: user?.id ?? null },
         { onConflict: "user_id" },
       );
-      if (plantError) { toast.error(plantError.message); setBusy(false); return; }
+      if (plantError) {
+        await reportBlockedAttempt(uid, "change_role", `Tried to change role to ${newRole}`, plantError.message);
+        setBusy(false);
+        return;
+      }
     }
-    await supabase.from("user_roles").delete().eq("user_id", uid).neq("role", newRole);
+    const { error: delError } = await supabase.from("user_roles").delete().eq("user_id", uid).neq("role", newRole);
+    if (delError) {
+      await reportBlockedAttempt(uid, "change_role", `Tried to change role to ${newRole}`, delError.message);
+      await refresh();
+      setBusy(false);
+      return;
+    }
     const { error } = await supabase.from("user_roles").upsert({ user_id: uid, role: newRole });
-    if (error) toast.error(error.message); else toast.success("Role updated");
+    if (error) await reportBlockedAttempt(uid, "change_role", `Tried to change role to ${newRole}`, error.message);
+    else toast.success("Role updated");
     await refresh();
     setBusy(false);
   };
@@ -423,10 +477,14 @@ function AdminPage() {
     setBusy(true);
     if (on) {
       const { error } = await supabase.from("user_permissions").insert({ user_id: uid, permission: perm, granted_by: user!.id });
-      if (error && !error.message.includes("duplicate")) toast.error(error.message);
+      if (error && !error.message.includes("duplicate")) {
+        await reportBlockedAttempt(uid, "change_permissions", `Tried to grant permission ${perm}`, error.message);
+      }
     } else {
       const { error } = await supabase.from("user_permissions").delete().eq("user_id", uid).eq("permission", perm);
-      if (error) toast.error(error.message);
+      if (error) {
+        await reportBlockedAttempt(uid, "change_permissions", `Tried to remove permission ${perm}`, error.message);
+      }
     }
     await refresh();
     setBusy(false);
@@ -461,6 +519,7 @@ function AdminPage() {
   const fmt = (n: number | null) => (n == null ? "…" : n.toLocaleString());
 
   return (
+    <TooltipProvider>
     <div className="min-h-screen bg-background">
       <AppHeader />
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-4">
@@ -509,7 +568,10 @@ function AdminPage() {
                   hint="Awaiting role"
                 />
               </div>
-              <div className="px-4 pb-4"><LockerChangeHistory recent onOpenLocker={setHistoryLockerId}/></div>
+              <div className="px-4 pb-4 space-y-4">
+                <LockerChangeHistory recent onOpenLocker={setHistoryLockerId}/>
+                <OwnerAuditPanel />
+              </div>
             </CollapsibleContent>
           </Collapsible>
         </Card>
@@ -628,33 +690,50 @@ function AdminPage() {
                       const r = roles.get(p.id) ?? "viewer";
                       const userPerms = perms.get(p.id) ?? new Set<AppPermission>();
                       const isSelf = p.id === user.id;
+                      const ownerProtected = p.is_owner && !isSelf;
                       const cat = activeCategory.get(p.id) ?? "pages";
                       const currentCategory = CATEGORIES.find((c) => c.key === cat)!;
                       return (
                         <Card key={p.id} className="p-4">
                           <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                             <div>
-                              <div className="font-semibold">{p.full_name ?? "—"}</div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold">{p.full_name ?? "—"}</span>
+                                {p.is_owner && (
+                                  <Badge variant="secondary" className="gap-1 border-primary/40 bg-primary/10 text-primary">
+                                    <Crown className="h-3 w-3" />Owner
+                                  </Badge>
+                                )}
+                              </div>
                               <div className="text-sm text-muted-foreground">{p.email}</div>
                             </div>
                             <div className="flex flex-wrap items-center justify-end gap-2">
                               <UserPlantControl userId={p.id} label={p.email ?? p.full_name ?? "this user"} isAdminUser={r === "admin"} sites={sites}
                                 assigned={assignedPlant.get(p.id) ?? null} granted={adminPlants.get(p.id)} disabled={busy}
-                                lockedSiteId={isSelf ? plant?.id ?? null : null} onAssign={assignPlant} onToggle={toggleAdminPlant} />
+                                lockedSiteId={isSelf ? plant?.id ?? null : null} protectedOwner={ownerProtected}
+                                onAssign={assignPlant} onToggle={toggleAdminPlant} />
                               <Badge variant={r === "admin" ? "default" : "outline"} className="gap-1">
                                 <Shield className="h-3 w-3" />{r}
                               </Badge>
                               {!isSelf && (
                                 <>
-                                  <Button size="sm" variant={r === "viewer" ? "default" : "outline"} disabled={busy}
-                                          onClick={() => setRole(p.id, "viewer")}>Viewer</Button>
-                                  <Button size="sm" variant={r === "admin" ? "default" : "outline"} disabled={busy}
-                                          onClick={() => setRole(p.id, "admin")}>Admin</Button>
-                                  <Button size="sm" variant="destructive" disabled={busy}
-                                          onClick={() => handleRemove(p.id, p.email ?? p.full_name ?? "this user")}
-                                          title="Remove user">
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
+                                  <OwnerLockTooltip active={ownerProtected}>
+                                    <Button size="sm" variant={r === "viewer" ? "default" : "outline"} disabled={busy || ownerProtected}
+                                            title={ownerProtected ? OWNER_TOOLTIP_MESSAGE : undefined}
+                                            onClick={() => setRole(p.id, "viewer")}>Viewer</Button>
+                                  </OwnerLockTooltip>
+                                  <OwnerLockTooltip active={ownerProtected}>
+                                    <Button size="sm" variant={r === "admin" ? "default" : "outline"} disabled={busy || ownerProtected}
+                                            title={ownerProtected ? OWNER_TOOLTIP_MESSAGE : undefined}
+                                            onClick={() => setRole(p.id, "admin")}>Admin</Button>
+                                  </OwnerLockTooltip>
+                                  <OwnerLockTooltip active={ownerProtected}>
+                                    <Button size="sm" variant="destructive" disabled={busy || ownerProtected}
+                                            onClick={() => handleRemove(p.id, p.email ?? p.full_name ?? "this user")}
+                                            title={ownerProtected ? OWNER_TOOLTIP_MESSAGE : "Remove user"}>
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </OwnerLockTooltip>
                                 </>
                               )}
                             </div>
@@ -686,9 +765,9 @@ function AdminPage() {
                                 {currentCategory.perms.map((perm) => {
                                   const checked = r === "admin" || userPerms.has(perm);
                                   return (
-                                    <label key={perm} className={`flex items-start gap-2 text-sm ${r === "admin" ? "opacity-60" : ""}`}>
+                                    <label key={perm} className={`flex items-start gap-2 text-sm ${r === "admin" || ownerProtected ? "opacity-60" : ""}`} title={ownerProtected ? OWNER_TOOLTIP_MESSAGE : undefined}>
                                       <Checkbox
-                                        checked={checked} disabled={busy || r === "admin"}
+                                        checked={checked} disabled={busy || r === "admin" || ownerProtected}
                                         onCheckedChange={(v) => togglePerm(p.id, perm, !!v)}
                                       />
                                       <span>{PERMISSION_LABELS[perm]}</span>
@@ -793,5 +872,6 @@ function AdminPage() {
       </main>
       {historyLockerId && <LockerDetail lockerId={historyLockerId} open onClose={() => setHistoryLockerId(null)}/>}
     </div>
+    </TooltipProvider>
   );
 }

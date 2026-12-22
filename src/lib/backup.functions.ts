@@ -5,6 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { filterBackupRowsForOwners } from "@/lib/owner-protection";
 
 const DATA_TABLES = [
   "lockers",
@@ -84,8 +85,14 @@ export const createBackup = createServerFn({ method: "POST" })
     };
   });
 
-async function restoreTables(payload: Record<string, unknown[]>, tables: readonly string[], siteId: string | null) {
+async function restoreTables(
+  payload: Record<string, unknown[]>,
+  tables: readonly string[],
+  siteId: string | null,
+  ownerIds: ReadonlySet<string>,
+) {
   const report: Record<string, number> = {};
+  const skippedOwnerRows: Record<string, number> = {};
   // Restore in given order so FK-like dependencies (profiles before roles) work.
   for (const t of tables) {
     const rows = payload[t];
@@ -93,10 +100,17 @@ async function restoreTables(payload: Record<string, unknown[]>, tables: readonl
       report[t] = 0;
       continue;
     }
+    const filtered = filterBackupRowsForOwners(t, rows, ownerIds);
+    if (filtered.skipped > 0) skippedOwnerRows[t] = filtered.skipped;
+    const safeRows = filtered.kept;
+    if (safeRows.length === 0) {
+      report[t] = 0;
+      continue;
+    }
     const BATCH = 500;
     let inserted = 0;
-    for (let i = 0; i < rows.length; i += BATCH) {
-      let slice = rows.slice(i, i + BATCH);
+    for (let i = 0; i < safeRows.length; i += BATCH) {
+      let slice = safeRows.slice(i, i + BATCH);
       if (siteId && isDataTable(t)) {
         // Rows carry their plant; a backup of another plant is refused rather than moved.
         slice = slice.map((row) => {
@@ -111,7 +125,7 @@ async function restoreTables(payload: Record<string, unknown[]>, tables: readonl
     }
     report[t] = inserted;
   }
-  return report;
+  return { report, skippedOwnerRows };
 }
 
 export const restoreBackup = createServerFn({ method: "POST" })
@@ -142,6 +156,37 @@ export const restoreBackup = createServerFn({ method: "POST" })
         if (site?.code !== "P1") throw new Error("This backup was made before plants existed and can only be restored into Coherent Malaysia P1");
       }
     }
-    const report = await restoreTables(data.tables as Record<string, unknown[]>, order, siteId);
-    return { ok: true, kind, report };
+    let ownerIds = new Set<string>();
+    if (kind === "system" || kind === "full") {
+      const { data: owners, error: ownerErr } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("is_owner", true);
+      if (ownerErr) throw new Error(ownerErr.message);
+      ownerIds = new Set((owners ?? []).map((o) => o.id));
+    }
+
+    const { report, skippedOwnerRows } = await restoreTables(
+      data.tables as Record<string, unknown[]>,
+      order,
+      siteId,
+      ownerIds,
+    );
+    const skippedOwnerTotal = Object.values(skippedOwnerRows).reduce((s, n) => s + n, 0);
+
+    if (skippedOwnerTotal > 0) {
+      const { data: actorUser } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+      const summary = Object.entries(skippedOwnerRows)
+        .map(([tbl, count]) => `${tbl}: ${count}`)
+        .join(", ");
+      await supabaseAdmin.from("owner_audit_log").insert({
+        event_type: "restore_skipped",
+        actor_id: context.userId,
+        actor_email: actorUser?.user?.email ?? null,
+        action: kind === "full" ? "restore_full" : "restore_system",
+        detail: `Skipped ${skippedOwnerTotal} owner row(s) during Restore ${kind} (${summary})`,
+      });
+    }
+
+    return { ok: true, kind, report, skippedOwnerRows, skippedOwnerTotal };
   });
