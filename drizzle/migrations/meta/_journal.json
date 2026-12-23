@@ -225,6 +225,13 @@
       "when": 1797985747326,
       "tag": "0031_owner_lifecycle_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797985882633,
+      "tag": "0032_owner_self_recovery",
+      "breakpoints": true
     }
   ]
 }
