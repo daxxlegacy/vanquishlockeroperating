@@ -165,3 +165,10 @@
 # Identity Update plant titles
 - [x] Read the URL's active plant code from sites for the public heading and browser title; label Support QR cards and PNG filenames with the selected plant.
 - [x] Verified four public URLs and tab titles, unknown plant 404, P2-only submission (removed after check), four Support QR headings and PNG downloads, 84 tests, and build OK.
+
+# Protected Owner accounts
+- [x] Confirm both Farid accounts; protect the current account and reserve automatic ownership for the Gmail signup.
+- [x] Add owner guards, restore filtering, badge, locked controls and audit display.
+- [ ] Finish lifecycle guards, owner-change audit and concurrency checks.
+- [ ] Verify non-owner admin restrictions, restore skipping, owner self-settings and unchanged user management.
+- [ ] Direct failed SQL transactions cannot retain audit rows; preserve refusal and document this limitation.

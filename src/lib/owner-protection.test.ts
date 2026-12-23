@@ -1,5 +1,6 @@
 // © 2026 Farid Asnawi. All rights reserved. Proprietary. See LICENSE.
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
 import { filterBackupRowsForOwners, isOwnerProtectedError, OWNER_PROTECTED_MESSAGE } from "./owner-protection";
 
 describe("owner protection helpers", () => {
@@ -14,16 +15,16 @@ describe("owner protection helpers", () => {
       ],
       ownerIds,
     );
-    expect(roles.skipped).toBe(1);
-    expect(roles.kept).toEqual([{ id: "r2", user_id: "other-1", role: "viewer" }]);
+    assert.equal(roles.skipped, 1);
+    assert.deepEqual(roles.kept, [{ id: "r2", user_id: "other-1", role: "viewer" }]);
 
     const perms = filterBackupRowsForOwners(
       "user_permissions",
       [{ id: "p1", user_id: "owner-1", permission: "page_map" }],
       ownerIds,
     );
-    expect(perms.skipped).toBe(1);
-    expect(perms.kept).toEqual([]);
+    assert.equal(perms.skipped, 1);
+    assert.deepEqual(perms.kept, []);
 
     const sites = filterBackupRowsForOwners(
       "admin_site_access",
@@ -33,8 +34,8 @@ describe("owner protection helpers", () => {
       ],
       ownerIds,
     );
-    expect(sites.skipped).toBe(1);
-    expect(sites.kept).toEqual([{ user_id: "other-1", site_id: "s1" }]);
+    assert.equal(sites.skipped, 1);
+    assert.deepEqual(sites.kept, [{ user_id: "other-1", site_id: "s1" }]);
   });
 
   test("strips is_owner from non-owner profiles so a backup cannot grant owner status", () => {
@@ -46,20 +47,20 @@ describe("owner protection helpers", () => {
       ],
       ownerIds,
     );
-    expect(res.skipped).toBe(1);
-    expect(res.kept).toEqual([{ id: "other-1", email: "other@example.com", full_name: "Other" }]);
+    assert.equal(res.skipped, 1);
+    assert.deepEqual(res.kept, [{ id: "other-1", email: "other@example.com", full_name: "Other" }]);
   });
 
   test("leaves non-user data tables untouched", () => {
     const lockers = [{ id: "owner-1", locker_number: "1A" }];
     const res = filterBackupRowsForOwners("lockers", lockers, ownerIds);
-    expect(res.skipped).toBe(0);
-    expect(res.kept).toBe(lockers);
+    assert.equal(res.skipped, 0);
+    assert.equal(res.kept, lockers);
   });
 
   test("detects owner protection error messages", () => {
-    expect(isOwnerProtectedError(OWNER_PROTECTED_MESSAGE)).toBe(true);
-    expect(isOwnerProtectedError("At least one owner must always exist")).toBe(true);
-    expect(isOwnerProtectedError("permission denied")).toBe(false);
+    assert.equal(isOwnerProtectedError(OWNER_PROTECTED_MESSAGE), true);
+    assert.equal(isOwnerProtectedError("At least one owner must always exist"), true);
+    assert.equal(isOwnerProtectedError("permission denied"), false);
   });
 });

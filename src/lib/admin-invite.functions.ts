@@ -2,7 +2,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { OWNER_PROTECTED_MESSAGE } from "@/lib/owner-protection";
 
 const CreateUserSchema = z.object({
@@ -18,8 +17,8 @@ const DeleteUserSchema = z.object({
   userId: z.string().uuid(),
 });
 
-async function assertAdmin(userId: string) {
-  const { data: isAdmin, error } = await supabaseAdmin.rpc("has_role", {
+async function assertAdmin(client: { rpc: Function }, userId: string) {
+  const { data: isAdmin, error } = await client.rpc("has_role", {
     _user_id: userId,
     _role: "admin",
   });
@@ -31,7 +30,14 @@ export const createUserAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => CreateUserSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Ownership of the pre-approved mailbox must be verified through its own signup,
+    // not a password chosen by another administrator.
+    if (data.email.toLowerCase() === "faridasnawi10@gmail.com") {
+      throw new Error("This owner must sign up and verify their own email address");
+    }
 
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
@@ -71,18 +77,21 @@ export const deleteUserAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => DeleteUserSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     if (data.userId === context.userId) {
       throw new Error("You cannot delete your own account");
     }
 
     // Never allow deleting a protected owner account — log the attempt and refuse.
-    const { data: targetProfile } = await supabaseAdmin
+    const { data: targetProfile, error: profileError } = await supabaseAdmin
       .from("profiles")
       .select("id, email, is_owner")
       .eq("id", data.userId)
       .maybeSingle();
+
+    if (profileError) throw new Error(profileError.message);
 
     if (targetProfile?.is_owner) {
       const { data: actorUser } = await supabaseAdmin.auth.admin.getUserById(context.userId);

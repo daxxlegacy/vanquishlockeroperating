@@ -21,8 +21,8 @@ const SYSTEM_TABLES = ["profiles", "user_roles", "user_permissions"] as const;
 
 type BackupKind = "data" | "system" | "full";
 
-async function assertAdmin(userId: string) {
-  const { data: isAdmin, error } = await supabaseAdmin.rpc("has_role", {
+async function assertAdmin(client: { rpc: Function }, userId: string) {
+  const { data: isAdmin, error } = await client.rpc("has_role", {
     _user_id: userId,
     _role: "admin",
   });
@@ -70,7 +70,7 @@ export const createBackup = createServerFn({ method: "POST" })
     z.object({ kind: z.enum(["data", "system", "full"]), siteId: z.string().uuid().optional() }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertAdmin(context.supabase, context.userId);
     const kind = data.kind as BackupKind;
     const tables =
       kind === "data" ? DATA_TABLES : kind === "system" ? SYSTEM_TABLES : [...SYSTEM_TABLES, ...DATA_TABLES];
@@ -140,7 +140,7 @@ export const restoreBackup = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    await assertAdmin(context.supabase, context.userId);
     const kind = data.kind as BackupKind;
     const order =
       kind === "data" ? DATA_TABLES : kind === "system" ? SYSTEM_TABLES : [...SYSTEM_TABLES, ...DATA_TABLES];
