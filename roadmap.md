@@ -169,6 +169,6 @@
 # Protected Owner accounts
 - [x] Confirm both Farid accounts; protect the current account and reserve automatic ownership for the Gmail signup.
 - [x] Add owner guards, restore filtering, badge, locked controls and audit display.
-- [ ] Finish lifecycle guards, owner-change audit and concurrency checks.
-- [ ] Verify non-owner admin restrictions, restore skipping, owner self-settings and unchanged user management.
-- [ ] Direct failed SQL transactions cannot retain audit rows; preserve refusal and document this limitation.
+- [x] Finish lifecycle guards, owner-change audit, self-recovery fix (0032) and concurrency checks.
+- [x] Verified in preview as Farid: Owner badge, Owner protection log, Restore system skipping owner rows (test log row removed), 88 rule tests and build OK.
+- [ ] Not verified live with a non-owner admin account (creating a temporary test user was declined); direct failed table writes are blocked by triggers but Postgres rolls back inserts inside an aborted transaction.
